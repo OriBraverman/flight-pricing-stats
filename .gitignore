@@ -1,0 +1,26 @@
+# Python & OS
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+.vscode/
+.ipynb_checkpoints/
+
+# LaTeX auxiliary files
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.fls
+*.fdb_latexmk
+
+# Project archives and non-essential draft files
+archive/
+plots/
+מסמך הסבר לעבודה/
+update_notebook.py
+מצגת.pdf
+הוראות_פרויקט.pdf

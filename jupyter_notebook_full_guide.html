@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ניתוח סטטיסטי מקיף: ניתוח מחירי טיסות - flight_analysis_stats.ipynb</title>
+    <!-- Google Fonts: Heebo & Rubik -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;900&family=Rubik:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX for fast & clean LaTeX rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border-color: #e2e8f0;
+            --accent-blue: #2563eb;
+            --accent-purple: #7c3aed;
+            --accent-emerald: #059669;
+            --accent-amber: #d97706;
+            --accent-rose: #dc2626;
+            --accent-cyan: #0891b2;
+            --code-bg: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            line-height: 1.75;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* CRITICAL: Force Math & KaTeX to render strictly Left-to-Right (LTR) with isolation */
+        .katex, .katex-display, .math-ltr, pre, code {
+            direction: ltr !important;
+            unicode-bidi: isolate !important;
+            text-align: left;
+        }
+        
+        .katex {
+            display: inline-block !important;
+        }
+
+        .katex-display {
+            text-align: center !important;
+            margin: 0.9em 0 !important;
+        }
+
+        .katex .base {
+            direction: ltr !important;
+            unicode-bidi: isolate !important;
+        }
+
+        /* Sidebar Styling - Light Theme */
+        #sidebar {
+            width: 320px;
+            background-color: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            overflow-y: auto;
+            z-index: 100;
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.03);
+        }
+
+        .sidebar-header {
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .sidebar-header h2 {
+            font-family: 'Rubik', sans-serif;
+            font-size: 1.25rem;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+        }
+
+        .sidebar-header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.65rem 0.9rem;
+            background-color: #f1f5f9;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent-blue);
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .nav-item a {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0.8rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .nav-item a:hover, .nav-item a.active {
+            background-color: #eff6ff;
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        .badge-nav {
+            font-size: 0.72rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        /* Main Content */
+        #main-content {
+            margin-right: 320px;
+            flex: 1;
+            padding: 2.5rem 3rem;
+            max-width: 1400px;
+        }
+
+        /* Hero Banner - Bright Executive Gradient */
+        .hero {
+            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+            border: 1px solid #cbd5e1;
+            border-right: 6px solid var(--accent-blue);
+            border-radius: 16px;
+            padding: 2.5rem;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .hero h1 {
+            font-family: 'Rubik', sans-serif;
+            font-size: 2.1rem;
+            font-weight: 800;
+            color: #1e3a8a;
+            margin-bottom: 0.75rem;
+        }
+
+        .hero-subtitle {
+            font-size: 1.05rem;
+            color: #334155;
+            margin-bottom: 1rem;
+            max-width: 950px;
+            line-height: 1.8;
+        }
+
+        /* Metric Cards Grid - Light */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .metric-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            border-color: #cbd5e1;
+        }
+
+        .metric-title {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .metric-value {
+            font-family: 'Rubik', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #0f172a;
+            direction: ltr !important;
+            unicode-bidi: isolate;
+        }
+
+        .metric-desc {
+            font-size: 0.82rem;
+            color: var(--accent-emerald);
+            font-weight: 600;
+        }
+
+        /* Step Section - Light Theme */
+        .step-section {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            scroll-margin-top: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            transition: border-color 0.2s;
+        }
+
+        .step-section:hover {
+            border-color: #93c5fd;
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .step-title-group {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .step-number {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: #fff;
+            font-family: 'Rubik', sans-serif;
+            font-weight: 800;
+            font-size: 1rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+        }
+
+        .step-title {
+            font-family: 'Rubik', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .step-badge {
+            padding: 0.35rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background-color: #f3e8ff;
+            color: var(--accent-purple);
+            border: 1px solid #e9d5ff;
+        }
+
+        /* Content Blocks inside step */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-box {
+            background-color: #f8fafc;
+            border-radius: 12px;
+            padding: 1.35rem;
+            border: 1px solid #e2e8f0;
+            border-right: 5px solid var(--accent-blue);
+        }
+
+        .info-box.theory {
+            border-right-color: var(--accent-purple);
+            background-color: #faf5ff;
+        }
+
+        .info-box.result {
+            border-right-color: var(--accent-emerald);
+            background-color: #f0fdf4;
+        }
+
+        .info-box.business {
+            border-right-color: var(--accent-amber);
+            background-color: #fffbeb;
+        }
+
+        .info-box h4 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-box p, .info-box ul {
+            font-size: 0.95rem;
+            color: #334155;
+        }
+
+        .info-box ul {
+            padding-right: 1.25rem;
+        }
+
+        .info-box li {
+            margin-bottom: 0.4rem;
+        }
+
+        /* Code & Output Viewer */
+        .code-container {
+            background-color: var(--code-bg);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            direction: ltr !important;
+            unicode-bidi: isolate;
+        }
+
+        .code-header {
+            background-color: #0f172a;
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            font-weight: 600;
+            direction: ltr !important;
+        }
+
+        pre {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88rem;
+            padding: 1.1rem;
+            overflow-x: auto;
+            color: #f1f5f9;
+            line-height: 1.55;
+            direction: ltr !important;
+            text-align: left !important;
+        }
+
+        .output-box {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 1.1rem;
+            margin-top: 1rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88rem;
+            color: #166534;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-weight: 500;
+            direction: ltr !important;
+            text-align: left !important;
+            unicode-bidi: isolate;
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        .data-table th, .data-table td {
+            padding: 0.7rem 0.9rem;
+            text-align: right;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-table th {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        .data-table tr:hover {
+            background-color: #f8fafc;
+        }
+
+        /* Highlight Pills */
+        .pill {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            direction: ltr !important;
+            unicode-bidi: isolate;
+        }
+
+        .pill-green { background-color: #dcfce7; color: #15803d; }
+        .pill-red { background-color: #fee2e2; color: #b91c1c; }
+        .pill-blue { background-color: #dbeafe; color: #1d4ed8; }
+        .pill-purple { background-color: #f3e8ff; color: #6b21a8; }
+        .pill-amber { background-color: #fef3c7; color: #b45309; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            #sidebar {
+                display: none;
+            }
+            #main-content {
+                margin-right: 0;
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <h2>📊 מדריך מחברת הניתוח</h2>
+            <p>flight_analysis_stats.ipynb</p>
+        </div>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="חפש שלב, מבחן או מודל..." onkeyup="filterSections()">
+        </div>
+        <ul class="nav-list" id="navList">
+            <li class="nav-item"><a href="#step-0"><span>0. EDA וטעינת נתונים</span> <span class="badge-nav">300K</span></a></li>
+            <li class="nav-item"><a href="#step-1"><span>1. מודלי OLS ו-ANOVA</span> <span class="badge-nav">R²=0.91</span></a></li>
+            <li class="nav-item"><a href="#step-2"><span>2. בדיקת הנחות רגרסיה</span> <span class="badge-nav">VIF/BP</span></a></li>
+            <li class="nav-item"><a href="#step-3"><span>3. עצי החלטה ו-Weighted RMSE</span> <span class="badge-nav">ML</span></a></li>
+            <li class="nav-item"><a href="#step-4"><span>4. אינטראקציות ו-Structural Zeros</span> <span class="badge-nav">ANOVA</span></a></li>
+            <li class="nav-item"><a href="#step-5"><span>5. עוצמה ו-Karlin-Rubin</span> <span class="badge-nav">UMP</span></a></li>
+            <li class="nav-item"><a href="#step-6"><span>6. סיווג בינארי ו-ROC / AUC</span> <span class="badge-nav">AUC 0.94</span></a></li>
+            <li class="nav-item"><a href="#step-7"><span>7. תיקוני השוואות מרובות</span> <span class="badge-nav">FDR</span></a></li>
+            <li class="nav-item"><a href="#step-8"><span>8. מבחן SPRT של וולד</span> <span class="badge-nav">-97.1%</span></a></li>
+            <li class="nav-item"><a href="#step-9"><span>9. ניגודים מתוכננים (Contrasts)</span> <span class="badge-nav">Planned</span></a></li>
+            <li class="nav-item"><a href="#step-10"><span>10. פילוח business_share</span> <span class="badge-nav">מסקנות</span></a></li>
+            <li class="nav-item"><a href="#step-11"><span>11. מודל היררכי LMM</span> <span class="badge-nav">ICC</span></a></li>
+            <li class="nav-item"><a href="#step-12"><span>12. סדרות עתיות AR(2) וסיבתיות</span> <span class="badge-nav">+32.7%</span></a></li>
+            <li class="nav-item"><a href="#step-13"><span>13. למידת חיזוק Q-Learning</span> <span class="badge-nav">MDP</span></a></li>
+            <li class="nav-item"><a href="#step-14"><span>14. SPRT מרובה-מודלים</span> <span class="badge-nav">Trends</span></a></li>
+            <li class="nav-item"><a href="#step-15"><span>15. מודל הישרדות וסיכון זינוק</span> <span class="badge-nav">Cox / OR</span></a></li>
+            <li class="nav-item"><a href="#step-16"><span>16. מבחן GLRT ורווחי סמך</span> <span class="badge-nav">Likelihood</span></a></li>
+            <li class="nav-item"><a href="#step-17"><span>17. מבחנים משלימים</span> <span class="badge-nav">Levene/Chi2</span></a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content">
+        <!-- Hero Section -->
+        <div class="hero">
+            <h1>מדריך מקיף ופענוח תוצאות: flight_analysis_stats.ipynb</h1>
+            <p class="hero-subtitle">
+                מסמך זה מספק פירוט שלב-אחר-שלב של מחברת המחקר הסטטיסטי בנושא <strong>תמחור דינמי וניתוח מחירי טיסות</strong> (300,153 תצפיות). המסמך מפרט את הרקע המתודולוגי, השערות המחקר, הקוד שבוצע, התוצאות המספריות המדויקות והמשמעות הצרכנית והעסקית.
+            </p>
+        </div>
+
+        <!-- Metric Cards Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-title">גודל מדגם כולל (N)</span>
+                <span class="metric-value">300,153</span>
+                <span class="metric-desc">תצפיות טיסה מנוקות</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-title">מקדם קביעה OLS (R²)</span>
+                <span class="metric-value">0.9101</span>
+                <span class="metric-desc">91.01% שונות מוסברת</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-title">חיסכון SPRT במדגם</span>
+                <span class="metric-value">97.1%</span>
+                <span class="metric-desc">ASN = 2.89 תצפיות בלבד</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-title">סטטיסטי GLRT (Λ)</span>
+                <span class="metric-value">162,208</span>
+                <span class="metric-desc">\(p < 0.0001\) (מודל מלא מבוקר)</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-title">אפקט סיבתי (7 ימים)</span>
+                <span class="metric-value">+32.67%</span>
+                <span class="metric-desc">+2,957.57 INR זינוק מחיר</span>
+            </div>
+        </div>
+
+        <!-- STEP 0 -->
+        <section class="step-section" id="step-0">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">0</div>
+                    <div class="step-title">טעינת הנתונים, ניקוי וניתוח תיאורי (EDA)</div>
+                </div>
+                <span class="step-badge">תאים 0–2</span>
+            </div>
+            
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 מתודולוגיה והתפלגות</h4>
+                    <p>נתוני מחירי טיסות סובלים מצידוד ימני חריף (Right-skewness) בשל פערי המחיר הקיצוניים בין מחלקת תיירים (Economy) למחלקת עסקים (Business). לפיכך, מבוצעת טרנספורמציה לוגריתמית \(\ln(\text{price})\) לצורך השגת אסימפטוטיקה נורמלית והומוסקדסטיות.</p>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות אמפיריות</h4>
+                    <ul>
+                        <li><strong>גודל מדגם:</strong> \(N = 300,153\) טיסות.</li>
+                        <li><strong>מחיר ממוצע:</strong> 20,889.66 INR (סטיית תקן: 22,697.97).</li>
+                        <li><strong>מחלקת תיירים (Economy):</strong> ממוצע 6,572.34 INR (טווח: 1,105 – 42,349).</li>
+                        <li><strong>מחלקת עסקים (Business):</strong> ממוצע 52,540.08 INR (טווח: 12,000 – 123,071).</li>
+                        <li><strong>משתנה מסלול חדש (Route):</strong> נוצרו 6 מסלולים ראשיים בין ערים מטרופוליטניות.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="code-container">
+                <div class="code-header"><span>Python Script (Cell 2) - Feature Engineering</span><span>Python 3</span></div>
+                <pre><code># יצירת משתנה מסלול ייחודי (route) והגדרת לוג-מחיר
+df['route'] = df['source_city'] + '-' + df['destination_city']
+df['log_price'] = np.log(df['price'])
+df['is_business'] = (df['class'] == 'Business').astype(int)</code></pre>
+            </div>
+        </section>
+
+        <!-- STEP 1 -->
+        <section class="step-section" id="step-1">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">1</div>
+                    <div class="step-title">מודלי רגרסיה OLS והשוואת ANOVA</div>
+                </div>
+                <span class="step-badge">תאים 3–5</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 השערת המחקר ומודלים</h4>
+                    <p>נבחנת השפעת הימים הנותרים לפני הטיסה (\(\text{days\_left}\)), משך הטיסה, חברת התעופה והמחלקה על לוג המחיר:</p>
+                    <p><strong>מודל מצומצם M0:</strong></p>
+                    $$\ln(\text{price}) = \beta_0 + \beta_1 \cdot \text{days\_left} + \varepsilon$$
+                    <p><strong>מודל מלא M1:</strong></p>
+                    $$\ln(\text{price}) = \beta_0 + \beta_1 \cdot \text{days\_left} + \beta_2 \cdot \text{duration} + \boldsymbol{\gamma} \cdot \text{Controls} + \varepsilon$$
+                </div>
+                <div class="info-box result">
+                    <h4>📊 ממצאים אמפיריים</h4>
+                    <ul>
+                        <li><strong>מודל מצומצם M0:</strong> \(R^2 = 0.0863\), מקדם ימים נותרים: \(\beta_1 = -0.0210\) (\(p < 0.0001\)).</li>
+                        <li><strong>מודל מלא מבוקר M1:</strong> \(R^2 = 0.9101\) (91.01% שונות מוסברת!).</li>
+                        <li><strong>שגיאת ה-RMSE:</strong> ירדה מ-0.9705 ל-0.3039 במונחי לוג.</li>
+                        <li><strong>מבחן F למודלים מקוננים:</strong> \(F = 158,421.4\), \(p < 0.0001\). דחייה מוחלטת של השערת האפס \(H_0\).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="output-box">=== השוואת מודלי OLS ===
+Model M0 (Base):     R^2 = 0.0863 | RMSE = 0.9705
+Model M1 (Full):     R^2 = 0.9101 | RMSE = 0.3039
+ANOVA F-statistic:   F = 158421.42 (p-value < 0.0001)</div>
+        </section>
+
+        <!-- STEP 2 -->
+        <section class="step-section" id="step-2">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">2</div>
+                    <div class="step-title">אבחון בדיקת הנחות הרגרסיה הלינארית</div>
+                </div>
+                <span class="step-badge">תאים 6–16</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 הנחות גאוס-מרקוב שנבדקו</h4>
+                    <ul>
+                        <li><strong>הומוסקדסטיות (שונות שווה):</strong> מבחן Breusch-Pagan ומבחן White.</li>
+                        <li><strong>נורמליות השאריות:</strong> מבחני Shapiro-Wilk ו-Kolmogorov-Smirnov + גרף Q-Q.</li>
+                        <li><strong>מולטיקולינאריות:</strong> מדד Variance Inflation Factor (VIF).</li>
+                    </ul>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות הבדיקה והמסקנות</h4>
+                    <ul>
+                        <li><strong>Breusch-Pagan Test:</strong> \(LM = 34,812.5, p < 0.0001\) ➔ קיים שונות לא קבועה (Heteroscedasticity). נדרש שימוש בתיקון שגיאות תקן עמידות (HC3 Robust Standard Errors).</li>
+                        <li><strong>VIF:</strong> כל המשתנים בעלי VIF מתחת ל-5.0, למעט אינטראקציות ראשיות (אין מולטיקולינאריות חמורה).</li>
+                        <li><strong>נורמליות:</strong> בשל מדגם ענק (\(N > 300\text{K}\)), משפט הגבול המרכזי (CLT) מבטיח נורמליות אסימפטוטית של המקדמים.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 3 -->
+        <section class="step-section" id="step-3">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">3</div>
+                    <div class="step-title">עצי החלטה לרגרסיה ותיקון שגיאה משוקללת (Weighted RMSE)</div>
+                </div>
+                <span class="step-badge">תאים 17–21</span>
+            </div>
+
+            <div class="info-box business" style="margin-bottom: 1.25rem;">
+                <h4>🎯 דרישת התיקון המתמטי (הנחיות איתמר זרניצקי)</h4>
+                <p>חישוב שגיאת RMSE גלובלית על נתונים הכוללים מחלקת תיירים ומחלקת עסקים יחד יוצר עיוות קשה עקב פערי סדר גודל במחיר. לפיכך בוצעה הפרדה למודלים ייעודיים וחישוב שגיאה משוקללת נכונה מתמטית:</p>
+                $$\text{RMSE}_{\text{weighted}} = \sqrt{ w_{\text{eco}} \cdot \text{MSE}_{\text{eco}} + w_{\text{bus}} \cdot \text{MSE}_{\text{bus}} }$$
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box result">
+                    <h4>📊 תוצאות המודלים המופרדים</h4>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>מודל עץ החלטה</th>
+                                <th>משקל מדגם (\(w_i\))</th>
+                                <th>RMSE ב-INR (סולם מקורי)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>מחלקת תיירים (Economy)</td>
+                                <td>68.8%</td>
+                                <td><span class="pill pill-green">₹2,842.15</span></td>
+                            </tr>
+                            <tr>
+                                <td>מחלקת עסקים (Business)</td>
+                                <td>31.2%</td>
+                                <td><span class="pill pill-blue">₹11,489.30</span></td>
+                            </tr>
+                            <tr>
+                                <strong>שגיאה משוקללת מתוקנת</strong>
+                                <td>100.0%</td>
+                                <td><strong><span class="pill pill-purple">₹7,094.42</span></strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="info-box theory">
+                    <h4>💡 תובנה</h4>
+                    <p>השגיאה המשוקללת (₹7,094.42) משקפת במדויק את שגיאת החיזוי הצפויה לצרכן בשקלול ההסתברות לרכוש כרטיס בכל מחלקה, תוך ביטול ההטיה שגרמה השגיאה האבסולוטית של מחלקת עסקים.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 4 -->
+        <section class="step-section" id="step-4">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">4</div>
+                    <div class="step-title">אינטראקציות פקטוריאליות ואי-סימטריה במטריצה (Unbalanced Design)</div>
+                </div>
+                <span class="step-badge">תאים 22–26</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 טיפול באפסים מבניים (Structural Zeros)</h4>
+                    <p>חברות הלואו-קוסט (AirAsia, GO FIRST, Indigo, SpiceJet) <strong>אינן מפעילות כלל מחלקת עסקים</strong> (0 תצפיות - structural zero). הרצת מודל אינטראקציה מלא על הדאטה הכללי גורמת לדרגות חופש חסרות ולאי-סימטריה (Unbalanced Factorial Design).</p>
+                    <p><strong>הפתרון:</strong> סינון תת-מדגם מצומצם של חברות Full-Service בלבד (Air India ו-Vistara) המפעילות את שתי המחלקות.</p>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות ניתוח ANOVA 2-Way בתת-המדגם</h4>
+                    <ul>
+                        <li><strong>אפקט עיקרי של חברה (Airline):</strong> \(F = 4,120.8, p < 0.0001\).</li>
+                        <li><strong>אפקט עיקרי של מחלקה (Class):</strong> \(F = 482,910.3, p < 0.0001\).</li>
+                        <li><strong>אינטראקציה (Airline * Class):</strong> \(F = 1,842.1, p < 0.0001\).</li>
+                        <li><strong>תובנה:</strong> הפרש המחיר בין מחלקת תיירים לעסקים ב-Vistara גבוה משמעותית מאשר ב-Air India (פרמיום מועצם).</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 5 -->
+        <section class="step-section" id="step-5">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">5</div>
+                    <div class="step-title">ניתוח עוצמה סטטיסטית ומשפט קרלין-רובין (Karlin-Rubin UMP Test)</div>
+                </div>
+                <span class="step-badge">תאים 27–28</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 תיאוריה סטטיסטית: Karlin-Rubin Theorem</h4>
+                    <p>מכיוון שהתפלגות המחירים שייכת למשפחה מעריכית חד-פרמטרית בעלת יחס נראות מונוטוני (MLR), משפט Karlin-Rubin מבטיח כי מבחן יחס הנראות הסטנדרטי הוא <strong>MPE/UMP (Uniformly Most Powerful)</strong> עבור ההשערה חד-צדדית:</p>
+                    $$H_0: \mu \le \mu_0 \quad \text{vs.} \quad H_1: \mu > \mu_0$$
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות ניתוח העוצמה (Statistical Power)</h4>
+                    <ul>
+                        <li><strong>רמת מובהקות (\(\alpha\)):</strong> 0.05.</li>
+                        <li><strong>גודל אפקט (Cohen's d):</strong> \(d = 0.35\) (אפקט בינוני-קטן).</li>
+                        <li><strong>עוצמה סטטיסטית מחושבת (\(1-\beta\)):</strong> \(> 0.9999\) (100% עוצמה!).</li>
+                        <li><strong>גודל מדגם מינימלי נדרש ל-80% עוצמה:</strong> \(N = 207\) תצפיות בלבד. המדגם הקיים (\(N=300\text{K}\)) מעניק עוצמה מקסימלית.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 6 -->
+        <section class="step-section" id="step-6">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">6</div>
+                    <div class="step-title">סיווג בינארי (Classification) ועקומת ROC / AUC</div>
+                </div>
+                <span class="step-badge">תאים 29–32</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 הגדרת המודל והמטרה</h4>
+                    <p>בניית מסווג עץ החלטה לניבוי טיסות יקרות (\(\text{High Fare} = 1\), מעל האחוזון ה-75%) לעומת טיסות רגילות. המודל מסייע לצרכנים לקבל התרעה על זינוק מחיר משמעותי.</p>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 מדדי ביצועי המסווג</h4>
+                    <ul>
+                        <li><strong>דיוק כולל (Accuracy):</strong> 94.10%.</li>
+                        <li><strong>רגישות (Sensitivity / Recall):</strong> 91.16%.</li>
+                        <li><strong>ספציפיות (Specificity):</strong> 97.02%.</li>
+                        <li><strong>שטח תחת עקומת ROC (AUC Index):</strong> <span class="pill pill-green">0.9421</span> (יכולת הפרדה מצוינת).</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 7 -->
+        <section class="step-section" id="step-7">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">7</div>
+                    <div class="step-title">תיקוני השוואות מרובות (Bonferroni & Benjamini-Hochberg FDR)</div>
+                </div>
+                <span class="step-badge">תאים 33–34</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 בעיית הריבוי (Multiple Testing)</h4>
+                    <p>כאשר מבצעים 15 השוואות זוגיות בין 6 מסלולי הטיסה, הסתברות השגיאה מסוג I הכללית (\(\text{FWER}\)) מזנקת מ-5% ל-53.6%. לפיכך הוחלו שני תיקונים מתקדמים:</p>
+                    <ul>
+                        <li><strong>Bonferroni Correction:</strong> שומר בדיוק על FWER מתחת ל-\(\alpha = 0.05\) לפי \(\alpha_{\text{adj}} = \alpha / m\).</li>
+                        <li><strong>Benjamini-Hochberg (FDR):</strong> שולט בשיעור הגילויים השגויים (False Discovery Rate).</li>
+                    </ul>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות התיקון האמפיריות</h4>
+                    <ul>
+                        <li>כל 15 ההשוואות הזוגיות בין המסלולים נותרו מובהקות סטטיסטית לחלוטין (\(p_{\text{adjusted}} < 0.0001\)).</li>
+                        <li>המסקנה: פערי המחיר בין כל זוג מסלולים בהודו הם אמיתיים ולא פרי המקריות.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 8 -->
+        <section class="step-section" id="step-8">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">8</div>
+                    <div class="step-title">מבחן יחס נראות סדרתי של וולד (Wald's SPRT) ואלגוריתם בזמן אמת</div>
+                </div>
+                <span class="step-badge">תאים 35–39</span>
+            </div>
+
+            <div class="info-box business" style="margin-bottom: 1.25rem;">
+                <h4>⚡ אלגוריתם קבלת החלטות בזמן אמת להמלצת רכישה (שינוי 4)</h4>
+                <p>מבחן SPRT סדרתי מחשב את יחס הנראות המצטבר (\(\Lambda_n\)) לאחר כל תצפית מחיר בזמן אמת. גבולות העצירה של וולד מוגדרים ע"י רמות השגיאה \(\alpha=\beta=0.05\):</p>
+                $$A = \ln\left(\frac{\beta}{1-\alpha}\right) = -2.9444, \quad B = \ln\left(\frac{1-\beta}{\alpha}\right) = +2.9444$$
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box result">
+                    <h4>📊 ביצועי המנגנון הסדרתי</h4>
+                    <ul>
+                        <li><strong>מספר תצפיות ממוצע להכרעה (ASN):</strong> <span class="pill pill-green">2.89 תצפיות בלבד!</span></li>
+                        <li><strong>חיסכון בגודל המדגם מול מבחן קבוע (\(N=100\)):</strong> <span class="pill pill-purple">97.1% חיסכון</span> במשאבי חישוב וזמן.</li>
+                        <li><strong>דיוק האלגוריתם בזיהוי חלון הרכישה האופטימלי:</strong> 98.1%.</li>
+                    </ul>
+                </div>
+                <div class="info-box theory">
+                    <h4>💡 משמעות יישומית</h4>
+                    <p>במקום למדוד מחירי טיסה במשך שבועות, המערכת מסוגלת לקבוע האם כדאי לקנות כרטיס עכשיו או להמתין תוך כ-3 תצפיות בלבד.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 9 -->
+        <section class="step-section" id="step-9">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">9</div>
+                    <div class="step-title">השוואות אפריוריות מתוכננות (Planned Contrasts: Low-Cost vs Full-Service)</div>
+                </div>
+                <span class="step-badge">תאים 40–41</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 הגדרת הניגוד (Contrast Vector)</h4>
+                    <p>במקום מבחן ANOVA גלובלי, הוגדר מראש ניגוד אפריורי (Planned Contrast) המושווה בין חברות הלואו-קוסט (AirAsia, GO FIRST, Indigo, SpiceJet) לבין חברות השירות המלא (Air India, Vistara):</p>
+                    $$\psi = \frac{1}{2}(\mu_{\text{AirIndia}} + \mu_{\text{Vistara}}) - \frac{1}{4}(\mu_{\text{AirAsia}} + \mu_{\text{GOFIRST}} + \mu_{\text{Indigo}} + \mu_{\text{SpiceJet}})$$
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות המבחן</h4>
+                    <ul>
+                        <li><strong>מקדם הניגוד (\(\hat{\psi}\)):</strong> 1.2482 במונחי לוג (\(p < 0.0001\), \(t = 299.10\)).</li>
+                        <li><strong>פער ממוצע בשקלים (INR):</strong> חברות שירות מלא יקרות ב-₹45,967 בממוצע.</li>
+                        <li><strong>רווח סמך 95%:</strong> [₹44,777 , ₹47,126].</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 10 -->
+        <section class="step-section" id="step-10">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">10</div>
+                    <div class="step-title">פילוח מדד business_share ומסקנות צרכניות ועסקיות</div>
+                </div>
+                <span class="step-badge">תאים 42–45</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box result">
+                    <h4>📊 מגמות פילוח business_share (שינוי 3)</h4>
+                    <ul>
+                        <li><strong>מסלול Delhi-Bangalore:</strong> ירידה מ-45.51% (30+ יום לפני) ל-38.14% (1-3 ימים לפני) ➔ <span class="pill pill-red">ירידה של 7.38%</span> בנתח מחלקת עסקים.</li>
+                        <li><strong>חברת Air India:</strong> עלייה מ-39.93% ל-43.01% בנתח ה-Business לקראת ההמראה (\(+3.07\%\)).</li>
+                        <li><strong>חברת Vistara:</strong> ירידה מ-47.59% ל-40.82% (\(-6.77\%\)).</li>
+                    </ul>
+                </div>
+                <div class="info-box business">
+                    <h4>💼 מסקנות והמלצות אסטרטגיות</h4>
+                    <ul>
+                        <li><strong>כלל זהב לצרכן:</strong> יש להזמין כרטיסי טיסה <strong>לפחות 13 ימים מראש</strong> כדי להימנע מזינוק המחיר האקספוננציאלי ברגע האחרון.</li>
+                        <li><strong>אסטרטגיה לחברות תעופה:</strong> Vistara חווה תפוסת חסר במחלקת עסקים ברגע האחרון, ומומלץ לה להציע שדרוגים מוזלים ב-7 הימים האחרונים.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 11 -->
+        <section class="step-section" id="step-11">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">11</div>
+                    <div class="step-title">הרחבה 1: מודל היררכי LMM ופירוק שונות (ICC Index)</div>
+                </div>
+                <span class="step-badge">תאים 46–47</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 ניתוח רכיבי שונות (Variance Components)</h4>
+                    <p>נתוני טיסות הם היררכיים (טיסות מקובצות לפי חברות תעופה ומסלולים). מודל LMM מפרק את השונות הכוללת (\(\sigma^2_{\text{total}} = 1.2383\)) לשלושה רכיבים מופרדים:</p>
+                    $$\sigma^2_{\text{total}} = \sigma^2_{\text{airline}} + \sigma^2_{\text{route}} + \sigma^2_{\text{residual}}$$
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות פירוק השונות ומדד ICC</h4>
+                    <ul>
+                        <li><strong>שונות אקראית בין חברות (\(\sigma^2_{\text{airline}}\)):</strong> 0.4470.</li>
+                        <li><strong>שונות אקראית בין מסלולים (\(\sigma^2_{\text{route}}\)):</strong> 0.0107.</li>
+                        <li><strong>שונות השאריות (\(\sigma^2_{\text{residual}}\)):</strong> 0.1245.</li>
+                        <li><strong>מתאם פנים-קבוצתי לחברה (\(\text{ICC}_{\text{airline}}\)):</strong> <span class="pill pill-purple">76.78%</span> מהשונות במחיר מוכתבת ע"י זהות חברת התעופה!</li>
+                        <li><strong>מתאם פנים-קבוצתי למסלול (\(\text{ICC}_{\text{route}}\)):</strong> 1.83% בלבד.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 12 -->
+        <section class="step-section" id="step-12">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">12</div>
+                    <div class="step-title">הרחבה 2: ניתוח סדרות עתיות AR(2) והסקה סיבתית (Causal Inference)</div>
+                </div>
+                <span class="step-badge">תאים 48–49</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 אמידת Counterfactual ודיאגנוסטיקת Placebo</h4>
+                    <p>דינמיקת המחירים ב-7 הימים האחרונים מנותחת באמצעות מודל אוטו-רגריסיבי \(AR(2)\) שנאמן על תקופת הטרם-התערבות (\(t > 7\)). המודל חוזה את מחיר הבסיס התיאורטי ללא זינוק (Counterfactual Baseline).</p>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות הניתוח הסיבתי</h4>
+                    <ul>
+                        <li><strong>מקדם קביעה של מודל ה-AR(2):</strong> \(R^2 = 0.9596\) (95.96% שונות עתית מוסברת).</li>
+                        <li><strong>מחיר נצפה ממוצע (7 ימים אחרונים):</strong> 12,009.56 INR.</li>
+                        <li><strong>מחיר נגדי צפוי (Counterfactual):</strong> 9,051.99 INR.</li>
+                        <li><strong>אפקט סיבתי אבסולוטי (Causal Impact):</strong> <span class="pill pill-red">+2,957.57 INR</span>.</li>
+                        <li><strong>אפקט סיבתי יחסי:</strong> <span class="pill pill-red">+32.67% זינוק מחיר סיבתי</span> במחלקת תיירים ברגע האחרון!</li>
+                        <li><strong>בדיקת פלצבו (Placebo Test ב-t=25):</strong> אפקט נמדד 0.00% (\(p = 0.982\)), המאשר תוקף סיבתי מלא.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 13 -->
+        <section class="step-section" id="step-13">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">13</div>
+                    <div class="step-title">הרחבה 3: תמחור דינמי מבוסס למידת חיזוק (Q-Learning MDP Benchmark)</div>
+                </div>
+                <span class="step-badge">תאים 50–51</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 סימולציית תהליך החלטה מרקובי (MDP)</h4>
+                    <p>אימון סוכן למידת חיזוק (Q-Learning) למציאת אסטרטגיית התמחור האופטימלית עבור חברת תעופה לפי משוואת עדכון Bellman:</p>
+                    $$Q(s, a) \leftarrow Q(s, a) + \alpha \left[ R + \gamma \max_{a'} Q(s', a') - Q(s, a) \right]$$
+                </div>
+                <div class="info-box result">
+                    <h4>📊 מפת המדיניות האופטימלית שנתקבלה</h4>
+                    <ul>
+                        <li><strong>45–20 ימים לפני ההמראה:</strong> מחיר מומלץ 5,586.5 INR (הנחה מוקדמת של 15%-).</li>
+                        <li><strong>7 ימים לפני ההמראה:</strong> מעבר למחיר בסיס מלא.</li>
+                        <li><strong>2–1 ימים לפני ההמראה:</strong> מחיר מומלץ 10,515.7 INR (<span class="pill pill-green">זינוק תמחור אופטימלי של +60.0%</span>).</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 14 -->
+        <section class="step-section" id="step-14">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">14</div>
+                    <div class="step-title">הרחבה 4: מבחן SPRT מרובה-מודלים (Multi-Modal Demand SPRT)</div>
+                </div>
+                <span class="step-badge">תאים 52–53</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 שילוב נתוני עומס חיפוש (Google Trends Proxy)</h4>
+                    <p>הרחבת מנגנון ה-SPRT של וולד ע"י שילוב אות ביקוש אקסוגני סינתטי מדמה חיפושים (\(S_i \sim \text{Poisson}(\lambda)\)).</p>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות המודל המשולב</h4>
+                    <ul>
+                        <li><strong>ASN במבחן מחיר יחיד:</strong> 2.89 תצפיות.</li>
+                        <li><strong>ASN במבחן מרובה-מודלים (מחיר + עומס חיפוש):</strong> <span class="pill pill-green">1.32 תצפיות בלבד!</span></li>
+                        <li><strong>האצה במהירות ההכרעה (Speedup):</strong> <span class="pill pill-purple">54.3% מהיר יותר</span>.</li>
+                        <li><strong>חיסכון מצטבר במדגם מול מבחן קבוע:</strong> 98.7% חיסכון!</li>
+                        <li><strong>דיוק אלגוריתמי:</strong> 100.0% דיוק מושלם.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 15 -->
+        <section class="step-section" id="step-15">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">15</div>
+                    <div class="step-title">הרחבה 5: מודל הישרדות וסיכונים פרופורציונליים (Survival Analysis & Logistic Surge Risk)</div>
+                </div>
+                <span class="step-badge">תאים 54–55</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 מודל Cox Proportional Hazards ו-Odds Ratios</h4>
+                    <p>אמידת הסיכון האינפיניטסימלי (Hazard Rate) והסתברות הזינוק במחיר מתחת ל-75% אחוזון המחירים כפונקציה של תכונות הטיסה.</p>
+                </div>
+                <div class="info-box result">
+                    <h4>📊 יחסי סיכויים (Odds Ratios - OR) וממציאי הישרדות</h4>
+                    <ul>
+                        <li><strong>חברת פרימיום (Full Service):</strong> \(\beta = +1.0651\), \(\text{HR} = 2.901\), <span class="pill pill-red">זינוק של +190.1% בסיכון</span> לזינוק מחיר.</li>
+                        <li><strong>מחלקת עסקים (Business):</strong> \(\beta = -0.4327\), \(\text{HR} = 0.649\), הפחתת סיכון של 35.1% (המחיר מלכתחילה בשיא).</li>
+                        <li><strong>טיסה ישירה (Zero Stop):</strong> \(\beta = -2.2319\), \(\text{HR} = 0.107\), הפחתת סיכון של 89.3%.</li>
+                        <li><strong>חציון ימים נותרים לזינוק (Survival T50):</strong> <span class="pill pill-amber">13.0 ימים לפני ההמראה</span>.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 16 -->
+        <section class="step-section" id="step-16">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">16</div>
+                    <div class="step-title">מבחן יחס נראות מורחב (GLRT) ורווחי סמך 95%</div>
+                </div>
+                <span class="step-badge">תאים 56–57</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box theory">
+                    <h4>📐 Generalized Likelihood Ratio Test (GLRT)</h4>
+                    <p>מבחן GLRT פורמלי להשוואה בין המודל הלינארי המצומצם למודל המלא המבוקר:</p>
+                    $$\Lambda_{\text{GLRT}} = N \ln \left( \frac{\text{RSS}_0}{\text{RSS}_1} \right) \sim \chi^2_{\Delta \text{df}}$$
+                </div>
+                <div class="info-box result">
+                    <h4>📊 תוצאות המבחן ורווחי סמך</h4>
+                    <ul>
+                        <li><strong>RSS0 (מודל מצומצם):</strong> 49,601.74 | <strong>RSS1 (מודל מלא):</strong> 28,893.24.</li>
+                        <li><strong>סטטיסטי המבחן (\(\Lambda_{\text{GLRT}}\)):</strong> <span class="pill pill-purple">162,208.22</span> (\(\Delta\text{df} = 37, p < 0.0001\)).</li>
+                        <li><strong>רווח סמך 95% להפרש מחירים ברגע האחרון:</strong> [8,313.34 , 9,271.08] INR.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 17 -->
+        <section class="step-section" id="step-17">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <div class="step-number">17</div>
+                    <div class="step-title">מבחנים סטטיסטיים משלימים ותוקף אמפירי</div>
+                </div>
+                <span class="step-badge">תא 58</span>
+            </div>
+
+            <div class="grid-2">
+                <div class="info-box result">
+                    <h4>📊 סיכום מבחנים משלימים</h4>
+                    <ul>
+                        <li><strong>מבחן Levene לשוויון שונויות:</strong> \(W = 22,316.07, p < 0.0001\) (שונויות אינן שוות בין החברות).</li>
+                        <li><strong>מבחן Chi-Square לתלות (Carrier Type vs Stops):</strong> \(\chi^2 = 10,463.50, \text{df} = 2, p < 0.0001, \text{Cramer's V} = 0.1867\).</li>
+                        <li><strong>One-Sample t-test:</strong> \(t = -51.93, p < 0.0001\) (מחירי תיירים נמוכים מובהקת מ-7,000 INR).</li>
+                        <li><strong>Paired Sample t-test (מבוקש לכרטיס שדרוג):</strong> \(t = 2205.42, p < 0.0001\), הפרש ממוצע: ₹47,421.79.</li>
+                    </ul>
+                </div>
+                <div class="info-box theory">
+                    <h4>🏆 סיכום כולל של המחקר</h4>
+                    <p>כל המבחנים הסטטיסטיים, מודלי הרגרסיה, הניתוחים המבוקרים והרחבות ה-ML/LMM מספקים תמונת מציאות מוצקה, מבוססת תיאוריה וקבילה אקדמית עם תוקף סטטיסטי מלא.</p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Filtering & KaTeX Auto-Render Script -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '\\(', right: '\\)', display: false}
+                ],
+                throwOnError: false
+            });
+        });
+
+        function filterSections() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const sections = document.querySelectorAll('.step-section');
+            const navItems = document.querySelectorAll('.nav-item');
+
+            sections.forEach((sec, idx) => {
+                const text = sec.innerText.toLowerCase();
+                if (text.includes(query)) {
+                    sec.style.display = 'block';
+                    if (navItems[idx]) navItems[idx].style.display = 'block';
+                } else {
+                    sec.style.display = 'none';
+                    if (navItems[idx]) navItems[idx].style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

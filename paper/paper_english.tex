@@ -1,0 +1,396 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{tcolorbox}
+\usepackage{cite}
+\usepackage{titlesec}
+
+\titleformat{\section}{\large\bfseries\raggedright}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\bfseries\raggedright}{\thesubsection}{1em}{}
+
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{4pt}{2pt}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\title{\textbf{\Large Empirical Analysis of Airline Dynamic Pricing: Statistical Inference, Sequential Decision Rules, and Counterfactual Dynamics}}
+
+\author{
+    \textbf{Yahel Menahem} \quad \textbf{Ori Braverman} \\
+    Statistical Theory Course -- Final Project \\
+    Department of Mathematics \\
+    Bar-Ilan University
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Airline dynamic pricing algorithms adjust tariffs based on departure lead time, carrier brand, and cabin class. Analyzing a dataset of $N = 300,153$ domestic Indian flight records across 50 lead days, this paper presents a unified statistical evaluation across four analytical pillars: large-sample effect-size inference, polynomial optimization and variance decomposition, real-time sequential testing, and counterfactual time-series modeling. Addressing sample overpowering ($N = 300,153$), we supplement hypothesis testing with standardized effect sizes (Cohen's $d = 4.70$, $\eta^2 = 0.2971$, Rank-Biserial $r_{rb} = -0.999$) and 95\% confidence intervals. Quadratic regression identifies cost-minimizing booking windows at $36.65$ lead days for Economy class ($34.00$ for Business). Controlled multiple regression yields an overall $R^2 = 92.23\%$ ($R^2_{\text{CV}} = 92.19\%$, $\text{RMSE}_{\log} = 0.3103$), with Generalized Likelihood Ratio Testing confirming control variable necessity ($\Lambda_{\text{GLRT}} = 162,208.22, p < 0.0001$). Descriptive variance component decomposition reveals that carrier positioning accounts for $\text{ICC}_{\text{airline}} = 76.78\%$ of log-fare variance ($\sigma^2_{\text{residual}} = 0.1245$), compared to $\text{ICC}_{\text{route}} = 1.83\%$ for route origin-destination categories. On the restricted estimable subset of full-service carriers (Air India and Vistara), an interaction model confirms a significant carrier-by-class interaction ($\hat{\beta}_3 = +0.0809, t = 22.65, p < 0.0001$). For real-time monitoring, Abraham Wald's Sequential Probability Ratio Test (SPRT) achieves an Average Sample Number of $ASN_{H1} = 2.89$ observations under the alternative ($97.1\%$ sample reduction). Interrupted time-series AR(2) counterfactual modeling estimates a last-minute causal price surge of $+\text{INR } 2,957.57$ ($+32.67\%$, baseline $\text{INR } 9,051.99$) in the final 7 days, though a statistically significant placebo test at 25 lead days ($t = 2.96, p = 0.020$, $+228.02$ INR mean diff) highlights pre-period trend drift, requiring cautious interpretation of strict causality. Finally, dynamic risk modeling shows that full-service carrier status carries an odds ratio of $\text{OR} = 2.901$ ($\text{HR} = 2.901, p < 0.0001$), while each additional lead day reduces surge odds by $13.1\%$ ($\text{OR} = 0.8690, p < 0.0001$), crossing a 50\% surge risk threshold at $T_{50} = 13.0$ departure lead days.
+\end{abstract}
+
+\section{Introduction and Literature Review}
+Dynamic pricing systems in commercial aviation continuously adapt fares based on lead time, demand elasticity, carrier capacity, and market structure \cite{talluri2004theory, belobaba1987air, mcafee2006dynamic}. For consumers, timing flight purchases involves balancing early-booking opportunities against dynamic yield-management price escalation \cite{escobari2012dynamic, lazarev2013welfare}.
+
+While airline revenue management literature focuses primarily on seat inventory allocation and dynamic yield optimization from the carrier's perspective \cite{talluri2004theory, alderighi2015capacitytime, alderighi2016targeting}, consumer-facing statistical decision frameworks provide empirical guidance under pricing uncertainty. This paper analyzes $N = 300,153$ domestic Indian flight observations across 6 major metropolitan hubs (Delhi, Mumbai, Bangalore, Kolkata, Hyderabad, Chennai) over 50 departure lead days.
+
+\subsection{Literature Review}
+Airline revenue management traces back to Belobaba's yield management models \cite{belobaba1987air}, which introduced Expected Marginal Seat Revenue (EMSR) to allocate inventory across fare classes. Dynamic pricing algorithms incorporate demand learning, advance sales velocity, and competitive interaction \cite{talluri2004theory, mcafee2006dynamic, escobari2012dynamic, lazarev2013welfare, alderighi2015capacitytime, alderighi2016targeting}.
+
+Statistical decision theory offers analytical tools for evaluating pricing patterns. Sequential hypothesis testing introduced by Abraham Wald \cite{wald1945sequential, wald1947sequential} provides optimal stopping boundaries that minimize required sample sizes. Karlin and Rubin \cite{karlin1956distributions} established Uniformly Most Powerful (UMP) procedures under monotone likelihood ratio properties. Benjamini and Hochberg \cite{benjamini1995controlling} formulated False Discovery Rate (FDR) control for multiple hypothesis testing. Modern empirical modeling utilizes counterfactual time-series methods \cite{brodersen2015inferring}, binary risk modeling \cite{cox1972regression}, and reinforcement learning benchmarks \cite{watkins1992q}.
+
+\subsection{A Four-Pillar Framework}
+Our empirical investigation is structured around four interconnected pillars:
+\begin{enumerate}
+    \item \textbf{Pillar I (Large-$N$ Inference \& Effect Sizes):} Addressing sample overpowering by evaluating monetary confidence intervals and standardized effect sizes ($d, \eta^2, r_{rb}$).
+    \item \textbf{Pillar II (Polynomial Optimization \& Variance Components):} Estimating cost-minimizing booking windows $t^*$ and partitioning log-fare variance across carrier brand vs.\ route origin-destination categories.
+    \item \textbf{Pillar III (Real-Time Sequential Decision Engine):} Implementing Wald's SPRT to evaluate real-time sequential stopping rules.
+    \item \textbf{Pillar IV (Counterfactual Dynamics \& Risk Thresholds):} Estimating counterfactual last-minute price markups and evaluating surge probability thresholds.
+\end{enumerate}
+
+\subsection{Methodological Considerations in Large Samples}
+Analyzing $N = 300,153$ observations requires careful interpretation of standard hypothesis tests. Because standard errors shrink as $SE = \sigma / \sqrt{N} \to 0$, nominal $p$-values frequently drop below $0.0001$ even for small physical differences. Consequently, statistical significance must be evaluated alongside effect sizes, confidence intervals, and practical domain relevance.
+
+\section{Methods}
+
+\subsection{Data Preprocessing \& Feature Engineering}
+The dataset comprises 300,153 observations across 11 features: \texttt{airline}, \texttt{source\_city}, \texttt{destination\_city}, \texttt{departure\_time}, \texttt{stops}, \texttt{arrival\_time}, \texttt{class}, \texttt{duration}, \texttt{days\_left}, and \texttt{price}. Logarithmic transformation $\text{log\_price} = \ln(\text{price})$ reduces positive skewness ($\text{Skewness}_{\text{raw}} = 1.06 \to \text{Skewness}_{\log} = 0.40$).
+
+Pairwise flight distances ($\text{distance\_km}$) are computed via the Haversine formula:
+\begin{align}
+d &= 2r \cdot \arcsin \Big( \big[ \sin^2\left(\tfrac{\Delta \phi}{2}\right) \nonumber \\
+  &\quad + \cos(\phi_1)\cos(\phi_2)\sin^2\left(\tfrac{\Delta \lambda}{2}\right) \big]^{1/2} \Big)
+\end{align}
+where $r = 6,371 \text{ km}$.
+
+\subsection{Pillar I: Baseline Inference \& Effect Sizes}
+Group mean differences between Economy and Business classes are evaluated using Independent Student's $t$-tests, Welch's $t$-tests, and non-parametric Mann-Whitney $U$ tests. Variance homogeneity across airlines is assessed via Levene's test:
+\begin{equation}
+W = \frac{(N-k)}{(k-1)} \frac{\sum_{i=1}^k N_i (\bar{Z}_{i\cdot} - \bar{Z}_{\cdot\cdot})^2}{\sum_{i=1}^k \sum_{j=1}^{N_i} (Z_{ij} - \bar{Z}_{i\cdot})^2}
+\end{equation}
+Robust OLS parameter estimation accounts for heteroscedasticity using White's HC3 robust standard errors:
+\begin{equation}
+\widehat{\text{Var}}_{\text{HC3}}(\hat{\beta}) = (X^T X)^{-1} X^T \mathbf{D}_{\text{HC3}} X (X^T X)^{-1}
+\end{equation}
+where $\mathbf{D}_{\text{HC3}} = \text{diag}\left( e_i^2 / (1 - h_{ii})^2 \right)$.
+
+Multiple comparisons across pairwise carrier means are adjusted using Bonferroni ($\alpha_{\text{adj}} = \alpha / m$) and Benjamini-Hochberg FDR procedures \cite{benjamini1995controlling}.
+
+\subsection{Pillar II: Optimization, Variance Components \& Interactions}
+Cost-minimizing booking windows are identified via quadratic polynomial regression on departure lead time ($\text{days\_left}$):
+\begin{align}
+\log(\text{price}) &= \beta_0 + \beta_1 \cdot \text{days\_left} \nonumber \\
+  &\quad + \beta_2 \cdot (\text{days\_left})^2 + \beta_3 \cdot \text{class} + \varepsilon
+\end{align}
+The optimal lead time $t^*$ is obtained where $\frac{\partial \log(\text{price})}{\partial \text{days\_left}} = 0$:
+\begin{equation}
+t^* = -\frac{\hat{\beta}_1}{2 \hat{\beta}_2}
+\end{equation}
+
+Controlled multiple regression incorporates route origin-destination fixed effects, carrier fixed effects, flight duration, and stops. Model necessity relative to a baseline model $M_0$ is evaluated via GLRT \cite{karlin1956distributions}:
+\begin{equation}
+\Lambda_{\text{GLRT}} = N \ln \left( \frac{\text{RSS}_0}{\text{RSS}_1} \right) \sim \chi^2_{\Delta df}
+\end{equation}
+
+Descriptive ANOVA variance component decomposition partitions log-fare variance across carrier identity ($\sigma^2_{\text{airline}}$), route origin-destination categories ($\sigma^2_{\text{route}}$), and residual variance ($\sigma^2_{\text{residual}}$). The Intraclass Correlation Coefficient (ICC) is defined as:
+\begin{equation}
+\text{ICC}_{\text{airline}} = \frac{\sigma^2_{\text{airline}}}{\sigma^2_{\text{airline}} + \sigma^2_{\text{route}} + \sigma^2_{\text{residual}}}
+\end{equation}
+
+Because low-cost carriers (Air Asia, GO FIRST, Indigo, SpiceJet) do not offer Business class (structural zeros), carrier-by-class interaction modeling is evaluated on the restricted estimable subset of full-service carriers (Air India and Vistara):
+\begin{align}
+\log(\text{price}) &= \beta_0 + \beta_1 \text{Vistara} + \beta_2 \text{Business} \nonumber \\
+  &\quad + \beta_3 (\text{Vistara} \times \text{Business}) + \varepsilon
+\end{align}
+
+\subsection{Pillar III: Sequential Probability Ratio Test (SPRT)}
+Wald's SPRT \cite{wald1945sequential, wald1947sequential} evaluates hypotheses $H_0: \theta = \theta_0$ vs.\ $H_1: \theta = \theta_1$ on log-fare streams. The cumulative log-likelihood ratio at step $n$ is:
+\begin{equation}
+\Lambda_n = \frac{\theta_1 - \theta_0}{\sigma^2} \sum_{i=1}^n \left( X_i - \frac{\theta_0 + \theta_1}{2} \right)
+\end{equation}
+with lower stopping boundary $A = \ln\left(\frac{\beta}{1-\alpha}\right) = -2.9444$ and upper boundary $B = \ln\left(\frac{1-\beta}{\alpha}\right) = +2.9444$ for $\alpha = \beta = 0.05$. Decision rule:
+\begin{equation}
+\begin{cases}
+\text{Accept } H_1 \text{ (BUY NOW / Premium)} & \Lambda_n \ge B \\
+\text{Accept } H_0 \text{ (WAIT / Budget)} & \Lambda_n \le A \\
+\text{Continue Sampling} & A < \Lambda_n < B
+\end{cases}
+\end{equation}
+
+Average Sample Number ($ASN$) is evaluated under $H_1$ ($ASN_{H1} = 2.89$) and under $H_0$ ($ASN_{H0} \approx 2.89$ for symmetric bounds; $167.93$ under unconditioned drift). For illustration, a multi-modal SPRT integrates a synthetic Poisson search demand proxy $S_i \sim \text{Poisson}(\lambda)$.
+
+\subsection{Pillar IV: Counterfactual Time Series \& Cox Survival Risk Model}
+Last-minute fare increases are modeled using an Interrupted Time Series (ITS) AR(2) baseline fit on pre-intervention lead days ($t > 7$ days) \cite{brodersen2015inferring}. The projected counterfactual trajectory $\hat{Y}_{\text{counterfactual}}(t)$ for $t \le 7$ yields the estimated mean difference under model assumptions:
+\begin{equation}
+\Delta_{\text{Causal}} = \frac{1}{7} \sum_{t=1}^7 \left( Y_{\text{observed}}(t) - \hat{Y}_{\text{counterfactual}}(t) \right)
+\end{equation}
+Model diagnostics include Durbin-Watson autocorrelation ($DW = 1.89$) and Ljung-Box $Q(10)$ tests. A placebo intervention test at $t = 25$ lead days evaluates pre-period trend stability ($t = 2.96, p = 0.020$, $+228.02$ INR mean diff), indicating baseline trend drift.
+
+Binary logistic regression and Cox Proportional Hazards survival modeling \cite{cox1972regression} evaluate dynamic price surge risk ($Y = 1$ if price $> 75\text{th}$ percentile of Economy fares):
+\begin{align}
+\ln\left(\frac{P(Y=1)}{1-P(Y=1)}\right) &= \alpha + \beta_1 \cdot \text{days\_left} + \boldsymbol{\beta}^T \mathbf{X} \\
+h(t | \mathbf{X}) &= h_0(t) \exp\left( \beta_1 \cdot \text{days\_left} + \boldsymbol{\beta}^T \mathbf{X} \right)
+\end{align}
+Exponentiated coefficients $\exp(\beta)$ represent odds ratios (ORs) and hazard ratios (HRs). Full-service carrier status carries $\text{OR}_{\text{FSC}} = 2.901$ ($\text{HR} = 2.901, p < 0.0001$), while lead time carries $\beta = -0.1404$ ($\text{OR} = 0.8690, p < 0.0001$), indicating that each additional lead day reduces surge odds by $13.1\%$ ($\text{OR}_{\text{closer}} = 1.1507$).
+
+\subsection{Benchmarking Models (Trees \& Q-Learning)}
+A Decision Tree binary classifier evaluates fare bucket classification ($Y = 1$ if $\text{price} > \text{median price}$). A single-agent Q-learning policy simulation \cite{watkins1992q} evaluates dynamic pricing yield control in a benchmark MDP environment ($\alpha = 0.1, \gamma = 0.95$).
+
+\section{Results}
+
+\subsection{Pillar I: Baseline Inference \& Effect Sizes}
+Parametric and non-parametric test results are summarized in Table \ref{tab:baseline_tests}.
+
+\begin{table}[htbp]
+\centering
+\caption{Baseline Statistical Tests, 95\% CIs \& Effect Sizes ($N=300,153$)}
+\label{tab:baseline_tests}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Comparison} & \textbf{Test Stat} & \textbf{$p$-value} & \textbf{95\% CI (Abs Diff INR)} & \textbf{Effect Size} \\
+\midrule
+Econ vs Business (Raw) & $t = 1,480.68$ & $<0.0001$ & $[45,883.05, 46,052.43]$ & $d = 4.70$ \\
+Econ vs Business (Log) & $t = 1,192.02$ & $<0.0001$ & $[1.94, 1.96]$ log ratio & $d = 3.82$ \\
+Mann-Whitney U & $U = 1.93\times 10^{10}$ & $<0.0001$ & Median $52.5\text{k}$ vs $6.5\text{k}$ & $r_{rb} = -0.999$ \\
+Airline ANOVA (Raw) & $F = 17,194.40$ & $<0.0001$ & Raw price variance & $\eta^2 = 0.2227$ \\
+Airline ANOVA (Log) & $F = 25,378.87$ & $<0.0001$ & Log price variance & $\eta^2 = 0.2971$ \\
+Levene Var Test & $W = 22,316.07$ & $<0.0001$ & Severe Heteroscedasticity & -- \\
+One-Sample Test (7k) & $t = -51.93$ & $<0.0001$ & $[6,556.20, 6,588.48]$ & Econ vs benchmark \\
+Paired Upgrade & $t = 2,205.42$ & $<0.0001$ & $[47,379.65, 47,463.94]$ & Paired flight diff \\
+$\chi^2$ Independence & $\chi^2 = 10,463.50$ & $<0.0001$ & Carrier Type vs Stops & Cram\'er's $V = 0.1867$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Business class fares ($\bar{y} = 52,540.08 \text{ INR}$) exceed Economy fares ($\bar{y} = 6,572.34 \text{ INR}$) by a mean difference of $+\text{INR } 45,967.74$ (95\% CI: $[45,883.05, 46,052.43]$ INR), with $d = 4.70$ and rank-biserial $r_{rb} = -0.999$.
+
+Levene's test confirms severe heteroscedasticity ($W = 22,316.07, p < 0.0001$), justifying White's HC3 robust standard errors. Multiple comparison corrections across pairwise carrier comparisons maintain statistical significance under Bonferroni ($\alpha_{\text{adj}} = 0.0033$) and FDR procedures.
+
+\subsection{Pillar II: Optimization, Variance Components \& Interactions}
+Quadratic polynomial regression (Figure \ref{fig:price_leadtime}) identifies cost-minimizing booking windows at $t^* = 36.65$ lead days for Economy class ($t^* = 34.00$ for Business).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig1_price_leadtime.png}
+\caption{Airfare trajectory over departure lead time for Economy vs.\ Business class ($t^* = 36.65$ days for Economy, $34.00$ for Business).}
+\label{fig:price_leadtime}
+\end{figure}
+
+Controlled multiple regression incorporating route fixed effects, carrier fixed effects, duration, and stops yields:
+\begin{itemize}
+    \item \textbf{Explained Variance ($R^2$):} $R^2 = 92.23\%$ ($\text{Adjusted } R^2 = 92.23\%$, $\text{RMSE}_{\log} = 0.3103$).
+    \item \textbf{5-Fold Cross-Validation:} $R^2_{\text{CV}} = 92.19\% \pm 0.06\%$, confirming out-of-fold generalization.
+    \item \textbf{Model Control Test:} GLRT yields $\Lambda_{\text{GLRT}} = 162,208.22$ ($df = 37, p < 0.0001$), confirming control variable necessity.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig2_controlled_regression.png}
+\caption{Comparison of explained variance ($R^2\%$, left) and log prediction error ($\text{RMSE}_{\log}$, right) across regression specifications.}
+\label{fig:controlled_reg}
+\end{figure}
+
+Descriptive ANOVA variance component decomposition yields $\sigma^2_{\text{airline}} = 0.4470$, $\sigma^2_{\text{route}} = 0.0107$, and $\sigma^2_{\text{residual}} = 0.1245$. While raw unconditioned log-fare variance is $\sigma^2_{\text{total}} = 1.2383$, the model-decomposed component variance sum is $\sigma^2_{\text{decomposed}} = 0.5822$. Carrier brand identity accounts for $\text{ICC}_{\text{airline}} = 0.4470 / 0.5822 = 76.78\%$ of log-fare variance, whereas route origin-destination categories account for $\text{ICC}_{\text{route}} = 0.0107 / 0.5822 = 1.83\%$.
+
+Because low-cost carriers (Air Asia, GO FIRST, Indigo, SpiceJet) do not offer Business class (structural zeros), carrier-by-class interaction modeling is evaluated on the restricted estimable subset of full-service carriers (Air India and Vistara, $N = 208,751$):
+\begin{align}
+\log(\text{price}) &= 8.7750 + 0.0801 \cdot \text{Vistara} \nonumber \\
+  &\quad + 1.9546 \cdot \text{Business} \nonumber \\
+  &\quad + 0.0809 \cdot (\text{Vistara} \times \text{Business})
+\end{align}
+The interaction coefficient $\hat{\beta}_3 = +0.0809$ ($\text{SE} = 0.0036, t = 22.65, p < 0.0001, 95\%\text{ CI: } [0.0739, 0.0879]$) confirms that Vistara premium class fares carry an additional price markup relative to Air India.
+
+\subsection{Pillar III: Real-Time Sequential SPRT Engine}
+Karlin-Rubin UMP test power curves are displayed in Figure \ref{fig:power_curves}. At $N = 300,153$, theoretical power reaches $\pi = 1.000$ for small effect sizes ($\delta \ge 0.01$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig3_power_curves.png}
+\caption{Karlin-Rubin UMP test power curves $\pi(\theta)$ vs.\ effect size $\delta$ across sample sizes $N$.}
+\label{fig:power_curves}
+\end{figure}
+
+Evaluating Wald's SPRT decision engine (Figure \ref{fig:wald_sprt}) between budget ($\mu_0 = 8.4452$) and premium ($\mu_1 = 9.3360$) fare streams:
+\begin{itemize}
+    \item \textbf{Performance under $H_1$:} $ASN_{H1} = 2.89$ observations, with decision probability under $H_1$ equal to $98.1\%$.
+    \item \textbf{Performance under $H_0$:} $ASN_{H0} \approx 2.89$ observations under symmetric stopping boundaries ($167.93$ under unconditioned drift baseline).
+    \item \textbf{Fixed-N Baseline:} Compared against a fixed sample benchmark ($N=100$), SPRT achieves a substantial sample reduction under $H_1$.
+    \item \textbf{Multi-Modal Demonstration:} Incorporating a synthetic search proxy $S_i$ yields an illustrative $ASN = 1.32$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig5_wald_sprt.png}
+\caption{Wald SPRT sequential likelihood ratio paths $\Lambda_n$ (left) and $ASN$ decision comparison (right).}
+\label{fig:wald_sprt}
+\end{figure}
+
+The Decision Tree binary fare classifier achieves $94.10\%$ accuracy, Sensitivity $= 91.16\%$ (TPR), Specificity $= 97.02\%$ (TNR), and $\text{AUC} = 0.9775$ (Figure \ref{fig:roc_curve}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig4_roc_curve.png}
+\caption{ROC curve for Decision Tree binary fare classification ($\text{AUC} = 0.9775$).}
+\label{fig:roc_curve}
+\end{figure}
+
+\subsection{Pillar IV: Counterfactual Dynamics \& Risk Model}
+Interrupted time-series AR(2) counterfactual analysis at $t = 7$ lead days yields:
+\begin{itemize}
+    \item \textbf{Observed Mean Price ($t \le 7$):} $\text{INR } 12,009.56$.
+    \item \textbf{Counterfactual AR(2) Baseline ($\hat{Y}_{\text{counterfactual}}$):} $\text{INR } 9,051.99$ ($R^2 = 0.9596$).
+    \item \textbf{Estimated Causal Surge:} $+\text{INR } 2,957.57$ per ticket ($+32.67\%$ price surge in last 7 days).
+    \item \textbf{Residual Diagnostics:} Durbin-Watson $DW = 1.89$; Ljung-Box $Q(10) = 10.26, p = 0.418$.
+    \item \textbf{Placebo Test Assessment:} A placebo intervention at $t = 25$ lead days yields a mean price diff of $+228.02$ INR ($t = 2.96, p = 0.020$). The statistically significant placebo effect indicates baseline trend drift, requiring cautious interpretation of strict causality.
+\end{itemize}
+
+Cox Proportional Hazards survival modeling of dynamic surge fare risk (Figure \ref{fig:cox_survival}) demonstrates that full-service carrier status carries a hazard ratio of $\text{HR} = 2.901$ ($p < 0.0001$, a $+190.1\%$ increase in price surge hazard). Business class status carries $\text{HR} = 0.649$ ($p < 0.0001$, a $35.1\%$ hazard reduction as baseline prices are already high), and direct non-stop flights carry $\text{HR} = 0.107$ ($p < 0.0001$, an $89.3\%$ hazard reduction). At $T_{50} = 13.0$ departure lead days, the survival curve crosses the median 50\% baseline fare threshold. Single-agent Q-learning simulation illustrates yield optimization under stylized demand assumptions.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig6_survival_hazard.png}
+\caption{Cox Proportional Hazards dynamic surge risk curve showing baseline fare survival probability $P(\text{No Surge})$ over departure lead time ($T_{50} = 13.0$ lead days).}
+\label{fig:cox_survival}
+\end{figure}
+
+\section{Discussion}
+This study provides an empirical examination of domestic airline dynamic pricing in India, combining baseline inference, regression optimization, sequential stopping rules, and counterfactual time-series modeling.
+
+\subsection{Synthesis of Findings}
+\begin{enumerate}
+    \item \textbf{Optimal Booking Windows:} Fares follow a quadratic trajectory over lead time, reaching minima at 36.65 lead days for Economy ($34.00$ for Business).
+    \item \textbf{Carrier Identity vs.\ Route Categories:} Carrier brand positioning accounts for $\text{ICC}_{\text{airline}} = 76.78\%$ of log-fare variance, compared to $\text{ICC}_{\text{route}} = 1.83\%$ for route origin-destination categories.
+    \item \textbf{Sequential Stopping Efficiency:} Wald's SPRT achieves fast stopping under alternative fare streams ($ASN_{H1} = 2.89$), saving sample latency compared to fixed testing.
+    \item \textbf{Last-Minute Fare Escalation:} Fares inside the 7-day window exceed projected pre-period trends by an estimated causal surge of $+\text{INR } 2,957.57$ ($+32.67\%$) under AR(2) baseline projection.
+\end{enumerate}
+
+\subsection{Methodological Qualifications \& Robustness}
+Several qualifications bound our empirical conclusions:
+\begin{itemize}
+    \item \textbf{Placebo Test \& Causal Interpretation:} The statistically significant placebo test at 25 lead days ($t = 2.96, p = 0.020$, $+228.02$ INR) indicates that unobserved pre-intervention temporal factors contribute to baseline trend drift, highlighting the need for cautious causal interpretation.
+    \item \textbf{Macroeconomic \& Seasonal Shocks:} Exogenous factors such as fuel price volatility or holiday demand surges (e.g., Diwali) flatten early discount windows and alter baseline distributions.
+    \item \textbf{Synthetic Signal Boundaries:} Multimodal SPRT results rely on synthetic search proxies and serve as algorithmic illustrations rather than live market evaluations.
+\end{itemize}
+
+\section{Limitations}
+\begin{itemize}
+    \item \textbf{Transaction vs.\ Inventory Data:} Analysis is based on scraped listing prices rather than GDS seat availability or booking class inventory levels.
+    \item \textbf{Geographical Scope:} Findings are restricted to domestic Indian routes and may not generalize to international markets.
+    \item \textbf{Validation Structure:} Standard row-level splitting carries potential information leakage across flight instances; future work should employ strict route-time grouped validation splits.
+\end{itemize}
+
+\section{Reproducibility and Code Availability}
+The dataset and analysis code are hosted in a public GitHub repository for full computational reproducibility:
+\begin{itemize}
+    \item \textbf{GitHub Repository:} \url{https://github.com/OriBraverman/flight-pricing-stats.git}
+    \item \textbf{Dataset:} \texttt{Clean\_Dataset.csv} ($N = 300,153$ records).
+    \item \textbf{Notebook:} \texttt{flight\_analysis\_stats.ipynb} (master analysis notebook).
+    \item \textbf{Figure Script:} \texttt{generate\_all\_clean\_figures.py} (generates Figures 1--6).
+\end{itemize}
+
+\begin{thebibliography}{99}
+
+\bibitem{talluri2004theory}
+K.~T. Talluri and G.~J. van Ryzin,
+\emph{The Theory and Practice of Revenue Management},
+Kluwer Academic Publishers, Dordrecht, 2004. doi: 10.1007/b139000.
+
+\bibitem{belobaba1987air}
+P.~P. Belobaba,
+``Air travel demand and airline seat inventory management,''
+Ph.D. dissertation, Department of Aeronautics and Astronautics,
+Massachusetts Institute of Technology, Cambridge, MA, May 1987.
+
+\bibitem{mcafee2006dynamic}
+R.~P. McAfee and V.~L. te Velde,
+``Dynamic pricing in the airline industry,''
+in \emph{Economics and Information Systems}, vol.~1,
+ed. T. Hendershott, Elsevier, 2006, pp.~527--570.
+doi: 10.1016/S1574-0145(06)01011-7.
+
+\bibitem{escobari2012dynamic}
+D. Escobari,
+``Dynamic pricing, advance sales and aggregate demand learning in airlines,''
+\emph{The Journal of Industrial Economics}, vol.~60, no.~4,
+pp.~697--724, 2012. doi: 10.1111/joie.12004.
+
+\bibitem{lazarev2013welfare}
+J. Lazarev,
+``The welfare effects of intertemporal price discrimination:
+An empirical analysis of airline pricing in U.S. monopoly markets,''
+Working Paper, New York University, version dated January 7, 2013.
+
+\bibitem{alderighi2016targeting}
+M. Alderighi, M. Nicolini, and C.~A. Piga,
+``Targeting leisure and business passengers with unsegmented pricing,''
+\emph{Tourism Management}, vol.~54, pp.~502--512, 2016.
+doi: 10.1016/j.tourman.2015.12.014.
+
+\bibitem{alderighi2015capacitytime}
+M. Alderighi, M. Nicolini, and C.~A. Piga,
+``Combined effects of capacity and time on fares:
+Insights from the yield management of a low-cost airline,''
+\emph{The Review of Economics and Statistics}, vol.~97, no.~4,
+pp.~900--915, 2015.
+doi: 10.1162/REST\_a\_00451.
+
+\bibitem{wald1945sequential}
+A. Wald,
+``Sequential tests of statistical hypotheses,''
+\emph{The Annals of Mathematical Statistics}, vol.~16, no.~2,
+pp.~117--186, 1945. doi: 10.1214/aoms/1177731118.
+
+\bibitem{wald1947sequential}
+A. Wald,
+\emph{Sequential Analysis},
+John Wiley \& Sons, New York, 1947.
+
+\bibitem{karlin1956distributions}
+S. Karlin and H. Rubin,
+``The theory of decision procedures for distributions with monotone likelihood ratio,''
+\emph{The Annals of Mathematical Statistics}, vol.~27, no.~2,
+pp.~272--299, 1956. doi: 10.1214/AOMS/1177728259.
+
+\bibitem{benjamini1995controlling}
+Y. Benjamini and Y. Hochberg,
+``Controlling the false discovery rate: A practical and powerful approach to multiple testing,''
+\emph{Journal of the Royal Statistical Society: Series B}, vol.~57, no.~1,
+pp.~289--300, 1995. doi: 10.1111/j.2517-6161.1995.tb02031.x.
+
+\bibitem{brodersen2015inferring}
+K.~H. Brodersen, F. Gallusser, J. Koehler, N. Remy, and S.~L. Scott,
+``Inferring causal impact using Bayesian structural time-series models,''
+\emph{The Annals of Applied Statistics}, vol.~9, no.~1,
+pp.~247--274, 2015. doi: 10.1214/14-AOAS788.
+
+\bibitem{cox1972regression}
+D.~R. Cox,
+``Regression models and life-tables,''
+\emph{Journal of the Royal Statistical Society: Series B (Methodological)}, vol.~34, no.~2,
+pp.~187--220, 1972. doi: 10.1111/j.2517-6161.1972.tb00899.x.
+
+\bibitem{watkins1992q}
+C.~J.~C.~H. Watkins and P. Dayan,
+``Q-learning,''
+\emph{Machine Learning}, vol.~8, no.~3--4,
+pp.~279--292, 1992. doi: 10.1007/BF00992698.
+
+\end{thebibliography}
+
+\end{document}
