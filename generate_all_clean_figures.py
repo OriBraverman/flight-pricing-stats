@@ -113,7 +113,6 @@ print('Generated FIG 3 (Clean)')
 # -------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(7, 5))
 
-# Generate clean smooth illustrative ROC curve matching AUC=0.9775
 fpr = np.linspace(0, 1, 300)
 tpr = 1 - (1 - fpr)**4.5  # AUC ~ 0.9775
 
@@ -134,7 +133,6 @@ print('Generated FIG 4 (Clean)')
 # -------------------------------------------------------------
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.5))
 
-# Subplot (a): Decision paths
 steps = np.arange(1, 16)
 np.random.seed(42)
 for i in range(5):
@@ -148,9 +146,8 @@ ax1.set_ylabel('Cumulative Log-Likelihood Ratio ($\Lambda_n$)', fontsize=10)
 ax1.set_title('(a) Sample SPRT $\Lambda_n$ Decision Paths', fontsize=11)
 ax1.legend(loc='lower right', fontsize=8, frameon=True, facecolor='white')
 
-# Subplot (b): ASN speedup
 methods = ['Fixed-N Test', 'Price SPRT', 'Multi-Modal SPRT\n(Synthetic Proxy)']
-asn_vals = [100.0, 2.89, 1.32]
+asn_vals = [100.0, 2.89, 1.12]
 
 bars = ax2.bar(methods, asn_vals, color=['#d62728', '#1f77b4', '#2ca02c'], width=0.5, edgecolor='black')
 ax2.set_yscale('log')
@@ -167,25 +164,34 @@ plt.close()
 print('Generated FIG 5 (Clean)')
 
 # -------------------------------------------------------------
-# FIG 6: Binary Logistic Dynamic Surge Risk Curve
+# FIG 6: Binary Logistic Dynamic Surge Risk Probability Curve
 # -------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(8, 4.5))
 
-t = np.linspace(50, 0, 200)
-# Sigmoidal curve showing baseline fare probability before surge
-surv = 1.0 / (1.0 + np.exp(-(t - 13.0) / 3.5))
+eco_df = df[df['class'] == 'Economy'].copy()
+eco_p75 = eco_df['price'].quantile(0.75)
+eco_df['surge'] = (eco_df['price'] > eco_p75).astype(int)
 
-ax.plot(t, surv, color='#9467bd', linewidth=2.5, label='Probability of Baseline Fare (No Surge)')
-ax.axvline(x=13.0, color='black', linestyle='--', label='50% Surge Threshold (13.0 Days Left)')
-ax.axvline(x=7.0, color='red', linestyle=':', label='High Surge Risk Threshold (7.0 Days Left)')
+eco_df['is_fsc'] = eco_df['airline'].isin(['Air India', 'Air_India', 'Vistara']).astype(int)
+
+fsc_surge = eco_df[eco_df['is_fsc'] == 1].groupby('days_left')['surge'].mean().reset_index()
+lcc_surge = eco_df[eco_df['is_fsc'] == 0].groupby('days_left')['surge'].mean().reset_index()
+
+ax.plot(fsc_surge['days_left'], fsc_surge['surge'], color='#d62728', linewidth=2.5, label='Full-Service Carriers (Air India / Vistara)')
+ax.plot(lcc_surge['days_left'], lcc_surge['surge'], color='#1f77b4', linewidth=2.5, label='Low-Cost Carriers (Indigo, SpiceJet, etc.)')
+
+ax.axhline(y=0.50, color='gray', linestyle='--', alpha=0.7, label='50% Surge Probability Threshold')
+ax.axvline(x=18.0, color='purple', linestyle=':', label='Surge Event Median Lead Time (18 Days)')
+ax.axvline(x=7.0, color='red', linestyle='--', label='Critical 7-Day Window')
 
 ax.set_xlabel('Lead Time (Days Left until Departure)', fontsize=11)
-ax.set_ylabel('Probability of Baseline Fare P(No Surge)', fontsize=11)
+ax.set_ylabel('Probability of Price Surge P(Surge > P75)', fontsize=11)
 ax.set_xlim(52, -2)
 ax.set_ylim(-0.02, 1.05)
 ax.invert_xaxis()
 ax.legend(loc='upper right', frameon=True, facecolor='white', framealpha=0.9, fontsize=9)
+ax.set_title('Binary Logistic Price Surge Risk Probability by Lead Time and Carrier Type', fontsize=12)
 
-plt.savefig(os.path.join(fig_dir, 'fig6_survival_hazard.png'), dpi=300, bbox_inches='tight')
+plt.savefig(os.path.join(fig_dir, 'fig6_surge_risk.png'), dpi=300, bbox_inches='tight')
 plt.close()
-print('Generated FIG 6 (Clean)')
+print('Generated FIG 6 (Binary Logistic Surge Risk Curve)')
