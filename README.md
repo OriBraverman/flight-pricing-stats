@@ -14,7 +14,7 @@ This repository contains the complete statistical analysis, dataset, Jupyter not
 Airfare dynamic pricing algorithms introduce significant price volatility over time, turning ticket purchasing timing into a complex decision under uncertainty. Analyzing an empirical dataset of **$N = 300,153$ domestic Indian flight observations** across 1,561 unique flight codes and 50 departure lead days, this project establishes a statistical framework to model fare trajectories, quantify carrier strategy variance, evaluate sequential decision rules, and model surge probability.
 
 > **Methodological Note on Data Framing:**  
-> This study is explicitly structured as a **cross-sectional empirical analysis of average fare pricing curves relative to departure lead time**, rather than longitudinal single-flight tracking over time. Because the dataset aggregates 300,153 cross-sectional listings without continuous flight-level timestamps, all inferences describe population-level pricing distributions conditioned on departure horizon ($t = \text{days\_left}$), carrier brand, route, and cabin class.
+> This study is explicitly structured as a **cross-sectional empirical analysis of average fare pricing curves relative to departure lead time**, rather than longitudinal single-flight tracking over time. Because the dataset aggregates 300,153 cross-sectional listings without continuous flight-level timestamps, all inferences describe population-level pricing distributions conditioned on departure horizon (`days_left`), carrier brand, route, and cabin class.
 
 The project integrates parametric, non-parametric, sequential, and machine learning methods:
 - **Large-Sample Effect-Size Inference:** Complementing Welch's $t$-tests and asymptotic Mann-Whitney $U$ tests with monetary confidence intervals ($95\%$ CIs) and standardized effect sizes ($d, r_{rb}$) to address sample overpowering.
@@ -44,8 +44,8 @@ The project integrates parametric, non-parametric, sequential, and machine learn
 ### 4. Dynamic Logistic Surge Risk Model (Economy Class)
 - **Economy Surge Model ($N = 206,666$):** Modeling upper-quartile Economy fare surge risk ($Y = 1$ if price $> \text{INR } 6,802$) yields:
   - **Full-Service Carriers (Air India / Vistara):** $\text{OR} = 3.2091$ ($\hat{\beta} = +1.1660, z = 82.49, p < 0.0001, 95\%\text{ CI: } [3.1214, 3.2993]$)
-  - **Departure Lead Days (\texttt{days\_left}):** $\text{OR} = 0.8693$ ($13.1\%$ odds reduction per additional lead day, $p < 0.0001$)
-  - **Non-Stop Direct Flights (\texttt{is\_direct}):** $\text{OR} = 0.0975$ ($\hat{\beta} = -2.3283, z = -67.18, p < 0.0001, 95\%\text{ CI: } [0.0911, 0.1043]$)
+  - **Departure Lead Days (`days_left`):** $\text{OR} = 0.8693$ ($13.1\%$ odds reduction per additional lead day, $p < 0.0001$)
+  - **Non-Stop Direct Flights (`is_direct`):** $\text{OR} = 0.0975$ ($\hat{\beta} = -2.3283, z = -67.18, p < 0.0001, 95\%\text{ CI: } [0.0911, 0.1043]$)
   - **Flight Duration:** $\text{OR} = 1.0413$ ($\hat{\beta} = +0.0405, z = 39.87, p < 0.0001$)
 
 ---
