@@ -157,43 +157,46 @@ plt.close()
 print('Generated FIG 2 (Clean Controlled Regression Metrics)')
 
 # -------------------------------------------------------------
-# FIG 3: Karlin-Rubin UMP Power Curves (True Sample Split)
+# FIG 3: Karlin-Rubin Exact Gaussian UMP Power Curves
 # -------------------------------------------------------------
 fig, ax = plt.subplots(figsize=(7.5, 3.2))
-power_analysis = TTestIndPower()
 effect_sizes = np.linspace(0.001, 0.10, 200)
+alpha_val = 0.05
+z_alpha = stats.norm.ppf(1 - alpha_val)
 
 colors = ['purple', 'brown', 'pink', '#007acc']
 styles = ['-', '--', '-.', '-']
-sample_sizes = [30, 100, 1000, 206666]
-ratios = [1.0, 1.0, 1.0, 93487 / 206666]
-labels_n = ['N = 30', 'N = 100', 'N = 1,000', 'True Split (N_Econ = 206,666, N_Bus = 93,487)']
+n1_bus, n2_econ = 93487, 206666
+n_eff_true = (n1_bus * n2_econ) / (n1_bus + n2_econ)
+n_eff_list = [15.0 * 15.0 / 30.0, 50.0 * 50.0 / 100.0, 500.0 * 500.0 / 1000.0, n_eff_true]
+labels_n = ['N = 30 (n_eff = 7.5)', 'N = 100 (n_eff = 25)', 'N = 1,000 (n_eff = 250)', f'Exact UMP True Split (N={n1_bus+n2_econ:,}, n_eff={n_eff_true:.1f})']
 
-for n_val, r_val, col, st, lbl in zip(sample_sizes, ratios, colors, styles, labels_n):
-    powers = [power_analysis.power(effect_size=e, nobs1=n_val, ratio=r_val, alpha=0.05, alternative='larger') for e in effect_sizes]
+for n_eff_val, col, st, lbl in zip(n_eff_list, colors, styles, labels_n):
+    powers = [stats.norm.cdf(e * np.sqrt(n_eff_val) - z_alpha) for e in effect_sizes]
     ax.plot(effect_sizes, powers, label=lbl, color=col, linestyle=st, linewidth=1.8)
 
 ax.axhline(y=0.80, color='red', linestyle=':', label='80% Target Power')
-ax.set_xlabel('Standardized Effect Size ($\delta$)', fontsize=9.5)
-ax.set_ylabel('Statistical Power ($\pi$)', fontsize=9.5)
+ax.set_xlabel('Standardized Effect Size ($\delta = \Delta / \sigma$)', fontsize=9.5)
+ax.set_ylabel('Exact UMP Statistical Power ($\pi$)', fontsize=9.5)
 ax.set_ylim(-0.02, 1.05)
 ax.legend(loc='lower right', frameon=True, facecolor='white', framealpha=0.9, fontsize=8)
-ax.set_title('Karlin-Rubin UMP Power Curves (One-Sided Test, True Sample Split)', fontsize=10.5)
+ax.set_title(r'Karlin-Rubin Exact Gaussian UMP Power Curves: $\pi(\delta) = \Phi(\delta \sqrt{n_{\text{eff}}} - z_{1-\alpha})$', fontsize=10.0)
 sns.despine(ax=ax)
 
 plt.savefig(os.path.join(fig_dir, 'fig3_power_curves.png'), dpi=300, bbox_inches='tight')
 plt.close()
-print('Generated FIG 3 (Clean Power Curves with True Sample Split)')
+print('Generated FIG 3 (Clean Karlin-Rubin Exact Gaussian UMP Power Curves)')
 
 # -------------------------------------------------------------
 # FIG 4: Empirical Decision Tree ROC Curve
 # -------------------------------------------------------------
 df['high_price'] = (df['price'] > df['price'].median()).astype(int)
-X_dt = pd.get_dummies(df[['days_left', 'duration', 'is_business', 'airline', 'stops']], drop_first=True)
+class_col = 'flight_class' if 'flight_class' in df.columns else 'class'
+X_dt = pd.get_dummies(df[['airline', 'source_city', 'destination_city', 'departure_time', 'stops', 'arrival_time', class_col, 'duration', 'days_left']], drop_first=True)
 y_dt = df['high_price']
 
-X_train, X_test, y_train, y_test = train_test_split(X_dt, y_dt, test_size=0.3, random_state=42)
-dt = DecisionTreeClassifier(max_depth=6, random_state=42)
+X_train, X_test, y_train, y_test = train_test_split(X_dt, y_dt, test_size=0.2, random_state=42)
+dt = DecisionTreeClassifier(max_depth=10, random_state=42)
 dt.fit(X_train, y_train)
 
 y_prob = dt.predict_proba(X_test)[:, 1]
@@ -224,9 +227,10 @@ alpha_sprt, beta_sprt = 0.05, 0.05
 A_bound = np.log(beta_sprt / (1.0 - alpha_sprt)) # -2.9444
 B_bound = np.log((1.0 - beta_sprt) / alpha_sprt) # +2.9444
 
-mu0 = eco_df['log_price'].mean() # ~8.65
-mu1 = bus_df['log_price'].mean() # ~10.83
-sigma_val = np.sqrt(((len(eco_df)-1)*eco_df['log_price'].var() + (len(bus_df)-1)*bus_df['log_price'].var()) / (len(eco_df)+len(bus_df)-2))
+mu0 = eco_df[eco_df['days_left'].between(30, 40)]['log_price'].mean() # 8.4452
+mu1 = eco_df[eco_df['days_left'] <= 5]['log_price'].mean() # 9.3360
+delta_mean = mu1 - mu0 # 0.8908
+sigma_val = 0.4647 # or eco_df['log_price'].std()
 
 np.random.seed(42)
 for i in range(5):
@@ -250,11 +254,9 @@ ax1.set_title('(a) Simulated SPRT Paths', fontsize=10)
 ax1.legend(loc='lower right', fontsize=7.5, frameon=True, facecolor='white')
 sns.despine(ax=ax1)
 
-delta_mean = mu1 - mu0
 z_alpha = stats.norm.ppf(1 - alpha_sprt)
 z_beta = stats.norm.ppf(1 - beta_sprt)
-n_fixed_per_group = 2 * (((z_alpha + z_beta) * sigma_val / delta_mean) ** 2)
-n_fixed_total = 2 * n_fixed_per_group
+n_fixed_total = 2 * (((z_alpha + z_beta) * sigma_val / delta_mean) ** 2)
 
 methods = ['Theoretical\nFixed-N', 'Single-Stream\nSPRT (ASN)', 'Multi-Modal\nSPRT Proxy']
 asn_vals = [n_fixed_total, 2.89, 1.12]
