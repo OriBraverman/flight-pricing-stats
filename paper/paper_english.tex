@@ -49,7 +49,7 @@
 
 \begin{abstract}
 \small
-Airline dynamic pricing algorithms adjust tariffs based on departure lead time, carrier brand, and cabin class. Analyzing $N = 300,153$ domestic Indian flight observations (comprising 1,561 unique flight codes) across 50 departure lead days, this paper establishes a four-pillar statistical framework. Rather than tracking individual flights longitudinally over time, our analysis is explicitly framed as a \textbf{cross-sectional empirical investigation of average fare trajectories relative to departure lead time}. The framework incorporates: (I) large-sample effect-size inference with Welch's $t$-tests and asymptotic Mann-Whitney $U$ procedures; (II) quadratic polynomial booking horizon optimization with Delta Method confidence intervals alongside descriptive variance component decomposition; (III) a simulation study of Abraham Wald's Sequential Probability Ratio Test (SPRT) on synthetic i.i.d.\ fare streams; and (IV) dynamic logistic surge risk modeling within Economy class alongside pedagogical time-series and reinforcement learning illustrations. Key empirical findings include cost-minimizing booking windows at $t^* = 38.61$ lead days ($95\%$ Delta CI: $[38.42, 38.79]$) for Economy class and $t^* = 34.42$ days ($95\%$ Delta CI: $[33.08, 35.75]$) for Business class, carrier identity accounting for 36.1\% of total log-fare variance ($76.93\%$ of decomposed component variance), and Decision Tree classification achieving an empirical ROC AUC of 0.9775. Economy-class surge modeling reveals that Full-Service Carriers carry significantly elevated surge odds ($\text{OR} = 3.2091, 95\%\text{ CI: } [3.1214, 3.2993], p < 0.0001$). Code and data are fully available for end-to-end computational reproducibility.
+Airline dynamic pricing algorithms adjust tariffs based on departure lead time, carrier brand, and cabin class. Analyzing $N = 300,153$ domestic Indian flight observations (comprising 1,561 unique flight codes) across 50 departure lead days, this paper establishes a four-pillar statistical framework. Rather than tracking individual flights longitudinally over time, our analysis is explicitly framed as a \textbf{cross-sectional empirical investigation of average fare trajectories relative to departure lead time}. The framework incorporates: (I) large-sample effect-size inference with Welch's $t$-tests and asymptotic Mann-Whitney $U$ procedures; (II) quadratic polynomial booking horizon optimization with Delta Method confidence intervals alongside descriptive variance component decomposition; (III) a simulation study of Abraham Wald's Sequential Probability Ratio Test (SPRT) on synthetic i.i.d.\ fare streams; and (IV) dynamic logistic surge risk modeling within Economy class alongside pedagogical time-series and reinforcement learning illustrations. Key empirical findings include cost-minimizing booking windows at $t^* = 38.61$ lead days ($95\%$ Delta CI: $[38.42, 38.79]$) for Economy class and $t^* = 34.42$ days ($95\%$ Delta CI: $[33.08, 35.75]$) for Business class, carrier identity accounting for 36.1\% of total log-fare variance ($76.93\%$ of decomposed component variance), and Decision Tree classification achieving an empirical ROC AUC of 0.9775. Economy-class surge modeling reveals that Full-Service Carriers carry significantly elevated surge odds ($\text{OR} = 4.1319, 95\%\text{ CI: } [4.0045, 4.2633], p < 0.0001$, $+313.2\%$ odds increase). Code and data are fully available for end-to-end computational reproducibility.
 \end{abstract}
 
 \section{Introduction and Literature Review}
@@ -93,11 +93,11 @@ To prevent numerical memory issues at $N = 300,153$, the Mann-Whitney $U$ test i
 r_{rb} = 1 - \frac{2U}{n_1 n_2}
 \end{equation}
 
-Variance homogeneity across carrier identity is assessed via Levene's test ($W = 28,188.02, p < 0.0001$). Severe heteroscedasticity serves as the primary statistical justification for using Welch's $t$-tests, Welch's ANOVA, and White's HC3 robust standard errors in OLS regression:
+Variance homogeneity across carrier identity is assessed via Levene's test ($W = 22,316.07, p < 0.0001$). Severe heteroscedasticity serves as the primary statistical justification for using Welch's $t$-tests, Welch's ANOVA, and White's HC3 robust standard errors in OLS regression:
 \begin{equation}
 \widehat{\text{Var}}_{\text{HC3}}(\hat{\beta}) = (X^T X)^{-1} X^T \mathbf{D}_{\text{HC3}} X (X^T X)^{-1}
 \end{equation}
-where $\mathbf{D}_{\text{HC3}} = \text{diag}\left( e_i^2 / (1 - h_{ii})^2 \right)$. Furthermore, to account for repeated-measures autocorrelation across the 1,561 unique flight codes ($DW = 0.1429$ in baseline quadratic, $DW = 0.3138$ in controlled models), we additionally estimate cluster-robust standard errors:
+where $\mathbf{D}_{\text{HC3}} = \text{diag}\left( e_i^2 / (1 - h_{ii})^2 \right)$. Furthermore, to account for repeated-measures autocorrelation across the 1,561 unique flight codes ($DW = 0.161$ in baseline quadratic, $DW = 0.3138$ in controlled models), we additionally estimate cluster-robust standard errors:
 \begin{equation}
 \widehat{\text{Var}}_{\text{Cluster}}(\hat{\beta}) = (X^T X)^{-1} \left( \sum_{g=1}^G X_g^T e_g e_g^T X_g \right) (X^T X)^{-1}
 \end{equation}
@@ -157,7 +157,7 @@ Stopping boundaries for $\alpha = \beta = 0.05$ are $A = \ln\left(\frac{\beta}{1
     arc=0.5mm,
     top=6pt, bottom=6pt, left=10pt, right=10pt
 ]
-\small \textbf{Methodological Note (SPRT Simulation Study):} Real-world flight booking processes violate the independent and identically distributed (i.i.d.) assumption due to departure lead-time decay and time-series autocorrelation ($DW = 0.135$). Therefore, the SPRT engine presented herein is strictly a \textbf{simulation study on synthetic i.i.d.\ fare streams} designed to illustrate Abraham Wald's theoretical sequential decision framework and boundary stopping rules, rather than an empirical real-time market backtest.
+\small \textbf{Methodological Note (SPRT Simulation Study):} Real-world flight booking processes violate the independent and identically distributed (i.i.d.) assumption due to departure lead-time decay and time-series autocorrelation ($DW = 0.161$). Therefore, the SPRT engine presented herein is strictly a \textbf{simulation study on synthetic i.i.d.\ fare streams} designed to illustrate Abraham Wald's theoretical sequential decision framework and boundary stopping rules, rather than an empirical real-time market backtest.
 \end{tcolorbox}
 
 The theoretical fixed-sample size $N_{\text{fixed}}$ required for a standard two-sample test at $\alpha = \beta = 0.05$ given standardized effect size $\Delta / \sigma$ is computed as:
@@ -175,7 +175,7 @@ Defining price surge as $Y = 1$ if price exceeds the 75th percentile of Economy 
 \end{equation}
 Exponentiated parameters $\exp(\hat{\beta})$ provide exact Odds Ratios (ORs) with asymptotic $95\%$ Confidence Intervals.
 
-Interrupted Time Series AR(2) counterfactual projections and single-agent Q-learning policy simulations \cite{watkins1992q} are included in the paper explicitly as \textbf{Synthetic Pedagogical Illustrations} of time-series interventions and reinforcement learning concepts, rather than definitive empirical causal claims. The AR(2) model is fitted on daily mean log-prices aggregated by \texttt{days\_left} (50 time points), representing cross-sectional means rather than a true longitudinal time series. This aggregation reduces within-day variation but does not constitute genuine temporal replication.
+Interrupted Time Series AR(2) counterfactual projections and single-agent Q-learning policy simulations \cite{watkins1992q} are included in the paper explicitly as \textbf{Synthetic Pedagogical Illustrations} of time-series interventions and reinforcement learning concepts, rather than definitive empirical causal claims. Each simulated episode terminates upon purchase, consistent with a single-purchase customer model. The AR(2) model is fitted on daily mean log-prices aggregated by \texttt{days\_left} (50 time points), representing cross-sectional means rather than a true longitudinal time series. This aggregation reduces within-day variation but does not constitute genuine temporal replication.
 
 \section{Results}
 
@@ -196,7 +196,7 @@ Econ vs Business (Log Welch $t$) & $t = 1,476.77$ & $<0.0001$ & $+2.1834 \text{ 
 Mann-Whitney $U$ (Asymptotic) & $U = 1.9314\times 10^{10}$ & $<0.0001$ & Median $\text{INR } 52,540 \text{ vs } 6,572$ & Rank-Biserial $r_{rb} = -0.9994$ \\
 Airline Ordinary ANOVA (Log) & $F = 25,378.87$ & $<0.0001$ & $df_1 = 5, df_2 = 300,147$ & $\eta^2 = 0.2971$ \\
 Airline Welch's ANOVA (Log) & $F = 42,059.66$ & $<0.0001$ & $df_1 = 5, df_2 = 59,903.71$ & -- \\
-Levene Variance Test & $W = 28,188.02$ & $<0.0001$ & Severe Heteroscedasticity & -- \\
+Levene Variance Test & $W = 22,316.07$ & $<0.0001$ & Severe Heteroscedasticity & -- \\
 One-Sample Test (Economy vs 7k) & $t = -51.93$ & $<0.0001$ & $[6,556.20, 6,588.48] \text{ INR}$ & Benchmark contrast \\
 $\chi^2$ Test of Independence & $\chi^2 = 10,463.50$ & $<0.0001$ & Carrier Type vs Stops & Cram\'er's $V = 0.1867$ \\
 \bottomrule
@@ -204,7 +204,7 @@ $\chi^2$ Test of Independence & $\chi^2 = 10,463.50$ & $<0.0001$ & Carrier Type 
 }
 \end{table}
 
-Business class fares ($\bar{y} = 52,540.08 \text{ INR}$) exceed Economy fares ($\bar{y} = 6,572.34 \text{ INR}$) by a mean cross-sectional difference of $+\text{INR } 45,967.74$ (95\% CI: $[45,883.05, 46,052.43]$ INR), with Cohen's $d = 4.70$ (log scale) and rank-biserial correlation $r_{rb} = -0.9994$. Levene's test confirms severe heteroscedasticity ($W = 28,188.02, p < 0.0001$), validating White's HC3 robust covariance matrix.
+Business class fares ($\bar{y} = 52,540.08 \text{ INR}$) exceed Economy fares ($\bar{y} = 6,572.34 \text{ INR}$) by a mean cross-sectional difference of $+\text{INR } 45,967.74$ (95\% CI: $[45,883.05, 46,052.43]$ INR), with Cohen's $d = 4.70$ (log scale) and rank-biserial correlation $r_{rb} = -0.9994$. Levene's test confirms severe heteroscedasticity ($W = 22,316.07, p < 0.0001$), validating White's HC3 robust covariance matrix.
 
 \subsection{Pillar II: Polynomial Optimization \& Controlled Regression}
 Quadratic polynomial regression (Figure \ref{fig:price_leadtime}) identifies cost-minimizing booking horizons:
@@ -224,7 +224,7 @@ Controlled multiple regression incorporating route fixed effects, carrier fixed 
 \begin{itemize}
     \item \textbf{Explained Variance ($R^2$):} $R^2 = 92.23\%$ ($\text{Adjusted } R^2 = 92.23\%$, $\text{RMSE}_{\log} = 0.3103$).
     \item \textbf{5-Fold Cross-Validation:} $R^2_{\text{CV}} = 92.19\% \pm 0.06\%$, confirming out-of-fold stability without overfitting.
-    \item \textbf{Autocorrelation \& Cluster-Robust Inference:} Residual analysis yields $\text{Durbin-Watson } DW = 0.1429$ (baseline) and $DW = 0.3138$ (controlled), reflecting repeated-measures dependence across flight instances. Cluster-robust standard errors (clustered by flight code across 1,561 clusters) increase standard error widths ($\text{SE}_{\text{Cluster}} = 0.0105$ vs.\ $\text{SE}_{\text{HC3}} = 0.0013$ for cabin class), while all core parameters remain decisively significant ($t_{\text{Cluster}} = 138.83, p < 0.0001$).
+    \item \textbf{Autocorrelation \& Cluster-Robust Inference:} Residual analysis yields $\text{Durbin-Watson } DW = 0.161$ (baseline) and $DW = 0.3138$ (controlled), reflecting repeated-measures dependence across flight instances. Cluster-robust standard errors (clustered by flight code across 1,561 clusters) increase standard error widths ($\text{SE}_{\text{Cluster}} = 0.0105$ vs.\ $\text{SE}_{\text{HC3}} = 0.0013$ for cabin class), while all core parameters remain decisively significant ($t_{\text{Cluster}} = 138.83, p < 0.0001$).
     \item \textbf{Model Control Test:} GLRT on $\text{log\_price}$ yields $\Lambda_{\text{GLRT}} = 162,208.22$ ($df = 37, p < 0.0001$). Robust Wald test equivalents confirm control variable necessity under HC3 and cluster-robust covariance estimation.
 \end{itemize}
 
@@ -238,6 +238,12 @@ Controlled multiple regression incorporating route fixed effects, carrier fixed 
 Descriptive variance component decomposition partitions log-fare variance, revealing that carrier identity accounts for $\text{ICC}_{\text{airline}} = 76.93\%$ of decomposed component variance ($36.1\%$ of total raw log-fare variance), whereas route origin-destination categories account for $\text{ICC}_{\text{route}} = 1.84\%$.
 
 Carrier-by-class interaction modeling on full-service carriers (Air India and Vistara, $N = 208,751$) yields $\hat{\beta}_3 = +0.0809$ ($\text{SE} = 0.0036, t = 22.65, p < 0.0001, 95\%\text{ CI: } [0.0739, 0.0879]$), confirming an additional Vistara premium markup.
+
+Furthermore, we evaluate the cross-sectional proportion of premium listings via the descriptive metric:
+\begin{equation}
+\text{business\_share} = \frac{N_{\text{Business}}}{N_{\text{Total}}}
+\end{equation}
+across routes and carriers. Because aggregator listings lack seat inventory data, this metric serves as an exploratory proxy for cabin mix variations across geographic city pairs.
 
 \subsection{Pillar III: Exact Karlin-Rubin UMP Power \& Sequential Simulation}
 Karlin-Rubin UMP test power curves are computed using the exact Gaussian power function $\pi(\delta) = \Phi\left( \delta \sqrt{n_{\text{eff}}} - z_{1-\alpha} \right)$ under the MLR property. Unlike naive calculations that assume equal group sizes, our power analysis incorporates the true effective sample size ($n_{\text{eff}} = \frac{206,666 \times 93,487}{300,153} = 64,394.4$, where $N_{\text{Econ}} = 206,666$ vs $N_{\text{Bus}} = 93,487$). At these sample sizes, exact UMP theoretical power reaches $\pi = 0.8139$ ($81.39\%$) for microscopic effect sizes ($\delta = 0.01$, exceeding the $80\%$ target power threshold), and $\pi = 0.9997 \approx 1.000$ for $\delta \ge 0.02$, confirming that the large-sample test is highly powered (Figure \ref{fig:power_curves}).
@@ -260,8 +266,8 @@ Supervised classification on held-out test data via Decision Tree achieves $\tex
 
 Evaluating the simulated SPRT decision paths (Figure \ref{fig:wald_sprt}) with strict boundary stopping rules:
 \begin{itemize}
-    \item \textbf{Sample Efficiency:} Under production fare separation ($\Delta\mu = 0.8908 \text{ log units}$), the SPRT terminates at an Average Sample Number of $\text{ASN} = 2.89$ observations with 98.1\% accuracy, substantially beating the theoretical fixed-sample benchmark ($N_{\text{fixed}} \approx 6$ observations).
-    \item \textbf{Theoretical Fixed-$N$ Benchmark \& Sensitivity Check:} Given production separation $\Delta = 0.8908$ and $\sigma = 0.4647$ (Economy log-price standard deviation), the theoretical fixed-sample size required for $\alpha=\beta=0.05$ is $N_{\text{fixed}} = 2 \cdot \left( \frac{(z_{1-\alpha} + z_{1-\beta}) \cdot \sigma}{\Delta} \right)^2 \approx 6$ observations, confirming that the SPRT ($\text{ASN} = 2.89$) beats the fixed-$N$ benchmark. In a separate sensitivity calibration under a smaller synthetic shift ($\delta = 0.2$), the SPRT yields $\text{ASN} = 167.57$ observations, demonstrating sequential sample complexity behavior under subtle effect sizes.
+    \item \textbf{Sample Efficiency:} Under production fare separation ($\Delta\mu = 0.8908 \text{ log units}$), the SPRT terminates at an Average Sample Number of $\text{ASN} = 2.89$ observations with 98.1\% accuracy, substantially beating the theoretical fixed-sample benchmark ($N_{\text{fixed}} \approx 8$ observations).
+    \item \textbf{Theoretical Fixed-$N$ Benchmark \& Sensitivity Check:} Given production separation $\Delta = 0.8908$ and $\sigma = 0.4647$ (Economy log-price standard deviation), the theoretical fixed-sample size required for $\alpha=\beta=0.05$ is $N_{\text{fixed}} = 2 \cdot \left( \frac{(z_{1-\alpha} + z_{1-\beta}) \cdot \sigma}{\Delta} \right)^2 \approx 8$ observations, confirming that the SPRT ($\text{ASN} = 2.89$) beats the fixed-$N$ benchmark. In a separate sensitivity calibration under a smaller synthetic shift ($\delta = 0.2$), the SPRT yields $\text{ASN} = 167.57$ observations, demonstrating sequential sample complexity behavior under subtle effect sizes.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -272,28 +278,28 @@ Evaluating the simulated SPRT decision paths (Figure \ref{fig:wald_sprt}) with s
 \end{figure}
 
 \subsection{Pillar IV: Economy Surge Risk Model \& Pedagogical Illustrations}
-The corrected Economy-class binary logistic surge risk model ($N = 206,666$, Pseudo $R^2 = 0.3843$) estimates probability of price surge ($P(\text{price} > \text{INR } 6,802)$):
+The corrected Economy-class binary logistic surge risk model ($N = 206,666$, Pseudo $R^2 = 0.3905$) estimates probability of price surge ($P(\text{price} > \text{INR } 7,746)$):
 
 \begin{table}[htbp]
 \centering
-\caption{Economy-Class Binary Logistic Surge Risk Model Results ($N=206,666$)}
+\caption{Economy-Class Binary Logistic Surge Risk Model Results ($N=206,666$, Pseudo $R^2 = 0.3905$)}
 \label{tab:logit_results}
 \resizebox{\linewidth}{!}{
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{Variable} & \textbf{Coefficient ($\hat{\beta}$)} & \textbf{Std Error} & \textbf{$z$-statistic} & \textbf{$p$-value} & \textbf{Odds Ratio (OR)} & \textbf{95\% CI for OR} \\
 \midrule
-Intercept & $+1.1205$ & $0.0190$ & $+59.11$ & $<0.0001$ & $3.0663$ & $[2.9545, 3.1824]$ \\
-Lead Days (\texttt{days\_left}) & $-0.1401$ & $0.0007$ & $-200.35$ & $<0.0001$ & $0.8693$ & $[0.8681, 0.8705]$ \\
-Full-Service Carrier (\texttt{is\_fsc}) & $+1.1660$ & $0.0141$ & $+82.49$ & $<0.0001$ & $3.2091$ & $[3.1214, 3.2993]$ \\
-Direct Flight (\texttt{is\_direct}) & $-2.3283$ & $0.0347$ & $-67.18$ & $<0.0001$ & $0.0975$ & $[0.0911, 0.1043]$ \\
-Flight Duration & $+0.0405$ & $0.0010$ & $+39.87$ & $<0.0001$ & $1.0413$ & $[1.0392, 1.0434]$ \\
+Intercept & $+1.1041$ & $0.0193$ & $+57.22$ & $<0.0001$ & $3.0166$ & $[2.9045, 3.1329]$ \\
+Lead Days (\texttt{days\_left}) & $-0.1405$ & $0.0007$ & $-200.28$ & $<0.0001$ & $0.8689$ & $[0.8677, 0.8702]$ \\
+Full-Service Carrier (\texttt{is\_fsc}) & $+1.4187$ & $0.0160$ & $+88.82$ & $<0.0001$ & $4.1319$ & $[4.0045, 4.2633]$ \\
+Direct Flight (\texttt{is\_direct}) & $-2.5459$ & $0.0353$ & $-72.08$ & $<0.0001$ & $0.0784$ & $[0.0732, 0.0840]$ \\
+Flight Duration & $+0.0071$ & $0.0011$ & $+6.42$ & $<0.0001$ & $1.0071$ & $[1.0049, 1.0094]$ \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Full-Service Carrier status (Air India / Vistara) increases Economy surge odds by $+220.9\%$ ($\text{OR} = 3.2091, p < 0.0001$). Each additional departure lead day decreases surge odds by $13.1\%$ ($\text{OR} = 0.8693, p < 0.0001$). Non-stop direct flights reduce surge odds by $90.25\%$ ($\text{OR} = 0.0975, p < 0.0001$).
+Full-Service Carrier status (Air India / Vistara) increases Economy surge odds by $+313.2\%$ ($\text{OR} = 4.1319$, $95\%\text{ CI: } [4.0045, 4.2633]$, $p < 0.0001$). Each additional departure lead day decreases surge odds by $13.1\%$ ($\text{OR} = 0.8689$, $p < 0.0001$). Non-stop direct flights reduce surge odds by $92.16\%$ ($\text{OR} = 0.0784$, $p < 0.0001$).
 
 \begin{figure}[htbp]
 \centering
@@ -311,12 +317,12 @@ This study provides a cross-sectional empirical examination of domestic airline 
 \begin{enumerate}
     \item \textbf{Optimal Booking Windows:} Fares follow quadratic trajectories relative to departure lead time, reaching cost-minimizing vertex horizons at $38.61$ days for Economy ($95\%$ CI: $[38.42, 38.79]$) and $34.42$ days for Business ($95\%$ CI: $[33.08, 35.75]$).
     \item \textbf{Carrier Positioning vs.\ Route Categories:} Carrier brand identity accounts for 36.1\% of total log-fare variance ($\text{ICC}_{\text{airline}} = 76.93\%$ of decomposed component variance), whereas route origin-destination categories account for $\text{ICC}_{\text{route}} = 1.84\%$.
-    \item \textbf{Economy Surge Risk:} Full-service carrier status carries a three-fold increase in surge probability ($\text{OR} = 3.2091, p < 0.0001$).
+    \item \textbf{Economy Surge Risk:} Full-service carrier status carries a four-fold increase in surge probability ($\text{OR} = 4.1319, 95\%\text{ CI: } [4.0045, 4.2633], p < 0.0001$).
 \end{enumerate}
 
 \section{Limitations}
 \begin{itemize}
-    \item \textbf{Autocorrelation \& Repeated Measures Structure:} The dataset comprises repeated cross-sectional listings across 1,561 unique flight codes over 50 departure lead days. Residual analysis exhibits substantial positive autocorrelation ($\text{Durbin-Watson } DW = 0.135$), violating standard i.i.d.\ error assumptions. While White's HC3 robust standard errors adjust for heteroscedasticity, future work should implement cluster-robust standard errors (clustered by flight code) or generalized estimating equations (GEE) to accommodate repeated-measures dependence.
+    \item \textbf{Autocorrelation \& Repeated Measures Structure:} The dataset comprises repeated cross-sectional listings across 1,561 unique flight codes over 50 departure lead days. Residual analysis exhibits substantial positive autocorrelation ($\text{Durbin-Watson } DW = 0.161$), violating standard i.i.d.\ error assumptions. While White's HC3 robust standard errors adjust for heteroscedasticity, future work should implement cluster-robust standard errors (clustered by flight code) or generalized estimating equations (GEE) to accommodate repeated-measures dependence.
     \item \textbf{Cross-Sectional Aggregation in Time-Series Projections:} The AR(2) model is fitted on daily mean log-prices aggregated by \texttt{days\_left} (50 time points), representing cross-sectional means rather than a true longitudinal time series. This aggregation reduces within-day variation but does not constitute genuine temporal replication.
     \item \textbf{Placebo Test Limitations:} The placebo test ($t = 7.61, p < 0.0001$) employs a simple one-sample $t$-test on AR(2) forecast errors, which does not fully account for serial autocorrelation in the residuals or parameter estimation uncertainty in the AR(2) coefficients. A more rigorous approach would employ Newey-West corrected standard errors or a parametric bootstrap that propagates AR(2) coefficient uncertainty into the forecast distribution.
     \item \textbf{GLRT Homoscedasticity vs.\ HC3 Robust Inference:} The GLRT statistic ($\Lambda = 162,208.22$) assumes homoscedastic errors, which is inconsistent with the heteroscedasticity-robust HC3 covariance used elsewhere. We report the GLRT for model comparison purposes but acknowledge this assumption is violated; the robust Wald test serves as the primary inferential tool.

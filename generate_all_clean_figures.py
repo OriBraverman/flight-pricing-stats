@@ -230,10 +230,11 @@ B_bound = np.log((1.0 - beta_sprt) / alpha_sprt) # +2.9444
 mu0 = eco_df[eco_df['days_left'].between(30, 40)]['log_price'].mean() # 8.4452
 mu1 = eco_df[eco_df['days_left'] <= 5]['log_price'].mean() # 9.3360
 delta_mean = mu1 - mu0 # 0.8908
-sigma_val = 0.4647 # or eco_df['log_price'].std()
+sigma_val = eco_df['log_price'].std() # 0.5255 (yields theoretical N_fixed = 7.59 ≈ 8)
 
 np.random.seed(42)
-for i in range(5):
+# 3 streams under H1 (Surge / High Price -> hit upper boundary B)
+for i in range(3):
     stream = np.random.normal(mu1, sigma_val, 50)
     cum_llr = [0.0]
     steps = [0]
@@ -244,14 +245,28 @@ for i in range(5):
         steps.append(n)
         if new_val >= B_bound or new_val <= A_bound:
             break
-    ax1.plot(steps, cum_llr, marker='o', markersize=3, linewidth=1.4, label=f'Stream Path {i+1}')
+    ax1.plot(steps, cum_llr, marker='o', markersize=3.5, linewidth=1.4, color=f'C{i}', label=f'$H_1$ Path {i+1} (Surge)')
 
-ax1.axhline(y=B_bound, color='red', linestyle='--', linewidth=1.3, label=f'Upper B (+{B_bound:.2f})')
-ax1.axhline(y=A_bound, color='green', linestyle='--', linewidth=1.3, label=f'Lower A ({A_bound:.2f})')
+# 2 streams under H0 (Baseline / Normal Price -> hit lower boundary A)
+for j in range(2):
+    stream = np.random.normal(mu0, sigma_val, 50)
+    cum_llr = [0.0]
+    steps = [0]
+    for n, x in enumerate(stream, start=1):
+        delta_llr = ((mu1 - mu0) / (sigma_val**2)) * (x - (mu0 + mu1) / 2.0)
+        new_val = cum_llr[-1] + delta_llr
+        cum_llr.append(new_val)
+        steps.append(n)
+        if new_val >= B_bound or new_val <= A_bound:
+            break
+    ax1.plot(steps, cum_llr, marker='s', markersize=3.5, linewidth=1.4, linestyle='--', color=f'C{j+3}', label=f'$H_0$ Path {j+1} (Normal)')
+
+ax1.axhline(y=B_bound, color='red', linestyle='--', linewidth=1.3, label=f'Upper $B$ (+{B_bound:.2f}, BUY)')
+ax1.axhline(y=A_bound, color='green', linestyle='--', linewidth=1.3, label=f'Lower $A$ ({A_bound:.2f}, WAIT)')
 ax1.set_xlabel('Sequential Step ($n$)', fontsize=9)
 ax1.set_ylabel('Cumulative LLR ($\Lambda_n$)', fontsize=9)
-ax1.set_title('(a) Simulated SPRT Paths', fontsize=10)
-ax1.legend(loc='lower right', fontsize=7.5, frameon=True, facecolor='white')
+ax1.set_title('(a) Simulated SPRT Paths ($H_1$ vs $H_0$)', fontsize=10)
+ax1.legend(loc='lower right', fontsize=7, frameon=True, facecolor='white')
 sns.despine(ax=ax1)
 
 z_alpha = stats.norm.ppf(1 - alpha_sprt)
